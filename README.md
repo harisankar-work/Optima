@@ -1,6 +1,17 @@
 # Optima
 
-Optima is an MIT-licensed, local-first operations research workspace. It combines editable models, educational solution traces, independent verification, and business interpretation. Run it entirely in a browser with no accounts, API keys, backend, or external computation.
+Optima is an MIT-licensed operations research workspace for building, solving, and comparing optimization models. It runs entirely in the browser. The educational solvers show each calculation, and HiGHS WebAssembly independently checks their results.
+
+**[Launch Optima](https://optima-drab.vercel.app/)** · [Read the algorithm guide](docs/ALGORITHMS.md)
+
+## Try the product-mix example
+
+1. Choose **Start solving** to open the manufacturing model.
+2. Select **Solve model**. Optima recommends 10 chairs and 20 tables for an objective value of ₹1,000.
+3. Open **Steps** for the simplex trace, **Visualize** for the feasible region, or **Decide** for resource usage and sensitivity.
+4. Save a baseline in **Scenarios**, change a constraint in **Model**, and solve again to compare the outcomes.
+
+## Supported models
 
 | Model | Educational methods |
 | --- | --- |
@@ -9,22 +20,31 @@ Optima is an MIT-licensed, local-first operations research workspace. It combine
 | Transportation | Northwest Corner, Least Cost, Vogel, MODI, Stepping Stone, and residual flow for prohibited routes |
 | Assignment | Hungarian shortest augmenting path, minimize or maximize, rectangular matrices, prohibited entries |
 
-Use **Start solving** for the product-mix example. Explore the Model, Solution, Steps, Visualize, Decide and Scenarios tabs, or open a blank model from Solver Library. JSON exports preserve project inputs and scenarios. CSV and XLSX use editable Optima templates. Browser print can save a solution report as PDF.
+Open **Solver Library** to start a blank model or use **Business Templates** for worked examples. Import and export model tables as CSV or XLSX, export projects and scenarios as JSON, and print solution reports to PDF. Projects are stored per browser and site address. To move saved work to another address or device, export the project as JSON and import it there.
 
 ## Run locally
 
 Use Node.js 24 and npm.
 
 ```bash
+git clone https://github.com/harisankar-work/Optima.git
+cd Optima
 npm ci
 npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). For a local production build, run `npm run build` followed by `npm run preview`. The production build can solve offline after its assets have been cached.
+
+## Test
+
+```bash
 npm test
 npm run build
 npx playwright install chromium
 npm run e2e
 ```
 
-The production output is in `dist/`. The preview defaults to port 3000. After successful production caching, the app can work offline, including the WASM verifier. The browser can clear local data and caches. Export projects for a durable copy.
+## Documentation
 
 - [Deployment](docs/DEPLOYMENT.md)
 - [Architecture](docs/ARCHITECTURE.md)
