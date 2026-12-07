@@ -1,5 +1,14 @@
 # Release readiness
 
+## v0.2.0 release gates
+
+- The final candidate audit found page-wide overflow in the LP, integer, transportation and assignment editors at 320 and 390 CSS pixels. The fix contains the accessible table headers inside each scroll region. The local patched audit passed 171 unit and integration tests, 51 Chromium tests and nine focused WebKit checks.
+- Require GitHub Actions and a Vercel preview build for the exact release head. If authenticated browser access to the preview is unavailable, verify the local production build and compare it with the protected deployment evidence for that commit. Keep preview protection active.
+- Require public smoke verification of seven solver families, 27 templates, the exact mixed-scale objective of 1, narrow editor reflow, saved projects and scenarios, offline operation and a returning browser service-worker update before publishing the GitHub release. The [v0.2.0 release record](https://github.com/harisankar-work/Optima/releases/tag/v0.2.0) records the deployed commit and test outcomes.
+- Firefox compatibility, physical-device layouts and hands-on screen-reader testing remain unverified and deferred. Chromium viewport emulation and automated accessibility checks cover the audited paths.
+
+## Phase 1 production record
+
 See the [v0.2.0 release assessment](V0.2_RELEASE_CANDIDATE.md) for the expanded candidate and current preview gates.
 
 **Production verdict: READY WITH LIMITATIONS.** The existing Vercel integration deployed the release merge `25d3fa86515b7a34c960eeafb97dbe5bc25081d7` to [Optima production](https://optima-drab.vercel.app/). The verified [release deployment](https://vercel.com/harisankar-dev/optima/KccwGxDddAupsSoUy3q8bAew7o7P) served `assets/index-Cy_mpJvX.js`. The preceding production deployment `dpl_7NV5sKKCA5UrpJe2QQFgu1iQyXbC` served `assets/index-BEBWYR8t.js` and had the known mixed-scale defect.
