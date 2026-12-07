@@ -44,6 +44,12 @@ export const EPS=1e-8
 export const sum=(values:number[])=>values.reduce((a,b)=>a+b,0)
 export const dot=(a:number[],b:number[])=>sum(a.map((v,i)=>v*b[i]))
 export const close=(a:number,b:number,tol=1e-7)=>Math.abs(a-b)<=tol*Math.max(1,Math.abs(a),Math.abs(b))
+// Material flows are nonnegative. A zero shipment cannot satisfy a small positive balance.
+export const conserved=(a:number,b:number)=>Math.abs(a-b)<=1e-7*Math.max(Math.abs(a),Math.abs(b))
+export function linearBoundClose(a:number[],x:number[],activity:number,bound:number){
+ const roundoff=64*Number.EPSILON*a.reduce((total,coefficient,i)=>total+Math.abs(coefficient*x[i]),0)
+ return Math.abs(activity-bound)<=1e-7*Math.max(Math.abs(activity),Math.abs(bound))+roundoff
+}
 export const errorResult=(status:Status,message:string,steps:Trace[]=[]):Solution=>({status,message,steps})
 export const methods:Record<Model['kind'],{value:Method;label:string}[]>={
  lp:[{value:'simplex',label:'Simplex'},{value:'two-phase',label:'Two-Phase Simplex'},{value:'big-m',label:'Symbolic Big M'},{value:'dual',label:'Dual Simplex'},{value:'graphical',label:'Graphical Method'},{value:'branch-bound',label:'Branch and Bound'}],

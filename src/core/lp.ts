@@ -1,4 +1,4 @@
-import {close,dot,EPS,errorResult} from './models'
+import {close,conserved,dot,EPS,errorResult,linearBoundClose} from './models'
 import type {LP,Options,Resource,Solution,Trace} from './models'
 
 type Relation=LP['rows'][number]['op']
@@ -8,7 +8,7 @@ const show=(x:number)=>Number(x.toPrecision(6)).toString()
 export function resources(model:LP,values:number[]):Resource[]{
  return model.rows.map(row=>{
   const used=dot(row.a,values)
-  return {label:row.label,used,limit:row.b,slack:row.op==='>='?used-row.b:row.b-used,binding:close(used,row.b)}
+  return {label:row.label,used,limit:row.b,slack:row.op==='>='?used-row.b:row.b-used,binding:linearBoundClose(row.a,values,used,row.b)}
  })
 }
 
@@ -22,8 +22,11 @@ export function dualForm(m:LP){
 }
 
 export function solveLP(model:LP,opts:Options,trace=true):Solution{
- if(opts.method==='graphical')return graphical(model,opts)
  const {rows,variables,objective,sense}=model
+ // Test constant rows exactly before tolerances in the numeric methods.
+ const contradiction=rows.find(r=>r.a.every(v=>v===0)&&(r.op==='='?r.b!==0:r.op==='<='?r.b<0:r.b>0))
+ if(contradiction)return errorResult('infeasible','The constant row “'+contradiction.label+'” excludes zero.')
+ if(opts.method==='graphical')return graphical(model,opts)
  const n=variables.length
  const maximize=sense==='max'?1:-1
  const goalScale=Math.max(...objective.map(Math.abs))||1
@@ -61,6 +64,9 @@ export function solveLP(model:LP,opts:Options,trace=true):Solution{
  let iterations=0
  const start=performance.now()
  const rc=(c:number[],j:number)=>c[j]-basis.reduce((v,b,i)=>v+c[b]*table[i][j],0)
+ // Scale the tolerance by the terms in this column. An unrelated large
+ // objective coefficient must not erase an otherwise improving direction.
+ const pricingTolerance=(c:number[],j:number)=>64*Number.EPSILON*(Math.abs(c[j])+basis.reduce((v,b,i)=>v+Math.abs(c[b]*table[i][j]),0))
  const score=(c:number[])=>dot(basis.map(b=>c[b]),rhs)
  const snapshot=(title:string,detail:string,pivot?:[number,number],ratios?:Array<number|null>,operations?:string[],symbolic=false)=>{
   if(!trace)return
@@ -110,7 +116,7 @@ export function solveLP(model:LP,opts:Options,trace=true):Solution{
       return errorResult('infeasible','The symbolic M objective cannot eliminate all artificial variables.',steps)
      }
     }
-    if(col<0)col=candidates.find(j=>(!symbolic||Math.abs(rc(penalty,j))<=EPS)&&rc(cost,j)>EPS)??-1
+    if(col<0)col=candidates.find(j=>(!symbolic||Math.abs(rc(penalty,j))<=EPS)&&rc(cost,j)>pricingTolerance(cost,j))??-1
     if(col<0)return
     ratios=table.map((r,i)=>r[col]>EPS?Math.max(0,rhs[i])/r[col]:null)
     let best=Infinity
@@ -187,7 +193,7 @@ export function solveLP(model:LP,opts:Options,trace=true):Solution{
    r.upper=r.limit+high
   })
  }
- const alternate=allowed.some(j=>!basis.includes(j)&&Math.abs(rc(cost,j))<=EPS &&
+ const alternate=allowed.some(j=>!basis.includes(j)&&Math.abs(rc(cost,j))<=pricingTolerance(cost,j) &&
   (j<n || basis.some((b,i)=>b<n&&Math.abs(table[i][j])>EPS)) &&
   table.every((r,i)=>r[j]<=EPS||rhs[i]/r[j]>EPS))
  snapshot('Optimality test','No eligible improvement remains. The displayed decision is feasible in the original model.')
@@ -201,13 +207,16 @@ export function geometry(m:LP){
   const a=r.a[0]/factor,b=r.a[1]/factor,c=r.b/factor
   return [...(r.op!=='>='?[[a,b,c]]:[]),...(r.op!=='<='?[[-a,-b,-c]]:[])]
  }).concat([[-1,0,0],[0,-1,0]])
- const feasible=(x:number,y:number,recession=false)=>lines.every(([a,b,c])=>a*x+b*y<=(recession?0:c)+EPS*Math.max(1,Math.abs(a*x),Math.abs(b*y),recession?0:Math.abs(c)))
+ const feasible=(x:number,y:number,recession=false)=>lines.every(([a,b,c])=>{
+  const actual=a*x+b*y,bound=recession?0:c
+  return actual<=bound+EPS*Math.max(Math.abs(a*x),Math.abs(b*y),Math.abs(bound))
+ })
  const vertices:number[][]=[]
  lines.forEach(([a,b,c],i)=>lines.slice(i+1).forEach(([d,e,f])=>{
   const determinant=a*e-b*d
   if(Math.abs(determinant)<=EPS)return
   const x=(c*e-b*f)/determinant,y=(a*f-c*d)/determinant
-  if(feasible(x,y)&&!vertices.some(v=>close(v[0],x)&&close(v[1],y)))vertices.push([Math.max(0,x),Math.max(0,y)])
+  if(feasible(x,y)&&!vertices.some(v=>conserved(v[0],x)&&conserved(v[1],y)))vertices.push([Math.max(0,x),Math.max(0,y)])
  }))
  const directions=[[0,1],[1,0],...lines.flatMap(([a,b])=>Math.abs(a-b)>EPS?[[-b/(a-b),a/(a-b)]]:[])].filter(([x,y])=>x>=-EPS&&y>=-EPS&&feasible(x,y,true))
  return {vertices,directions}
@@ -219,10 +228,12 @@ function graphical(m:LP,opts:Options):Solution{
  const step:Trace={title:'Feasible corner points',detail:'Intersect constraint boundaries and axes. Retain points that satisfy every original constraint.',headers:[...m.variables,'Objective'],rows:vertices.map((_,i)=>'Corner '+(i+1)),table:vertices.map(v=>[...v,dot(m.objective,v)])}
  if(!vertices.length)return errorResult('infeasible','No feasible corner exists in the nonnegative quadrant.',[step])
  const sense=m.sense==='max'?1:-1
- const scale=Math.max(...m.objective.map(Math.abs))||1
- if(directions.some(d=>sense*dot(m.objective,d)/scale>EPS))return errorResult('unbounded','A feasible recession direction improves the objective indefinitely.',[step])
+ const directionTolerance=(d:number[])=>EPS*d.reduce((total,value,i)=>total+Math.abs(m.objective[i]*value),0)
+ if(directions.some(d=>sense*dot(m.objective,d)>directionTolerance(d)))return errorResult('unbounded','A feasible recession direction improves the objective indefinitely.',[step])
  const order=[...vertices].sort((a,b)=>sense*(dot(m.objective,b)-dot(m.objective,a)))
  const values=order[0],objective=dot(m.objective,values)
- const certificate=solveLP(m,{...opts,method:'two-phase'})
- return {status:'optimal',message:'The best feasible corner optimizes the objective.',values,objective,vertices,resources:certificate.status==='optimal'?resources(m,values).map((r,i)=>({...r,shadow:certificate.resources?.[i].shadow,lower:certificate.resources?.[i].lower,upper:certificate.resources?.[i].upper})):resources(m,values),reduced:certificate.reduced,objectiveRanges:certificate.objectiveRanges,dual:dualForm(m),alternate:order.slice(1).some(v=>close(dot(m.objective,v),objective))||directions.some(d=>Math.abs(dot(m.objective,d)/scale)<=EPS),steps:[step,{title:'Optimal corner',detail:'No recession direction improves the objective. Compare the objective values at the feasible vertices to choose an optimum.',headers:[...m.variables,'Objective'],table:[[...values,objective]]}]}
+ const solved=solveLP(m,{...opts,method:'two-phase'})
+ // A tie can choose a different point from the tableau’s basis.
+ const certificate=solved.status==='optimal'&&solved.values?.every((v,i)=>close(v,values[i]))?solved:undefined
+ return {status:'optimal',message:'The best feasible corner optimizes the objective.',values,objective,vertices,resources:certificate?resources(m,values).map((r,i)=>({...r,shadow:certificate.resources?.[i].shadow,lower:certificate.resources?.[i].lower,upper:certificate.resources?.[i].upper})):resources(m,values),reduced:certificate?.reduced,objectiveRanges:certificate?.objectiveRanges,dual:dualForm(m),alternate:order.slice(1).some(v=>close(dot(m.objective,v),objective))||directions.some(d=>Math.abs(dot(m.objective,d))<=directionTolerance(d)),steps:[step,{title:'Optimal corner',detail:'No recession direction improves the objective. Compare the objective values at the feasible vertices to choose an optimum.',headers:[...m.variables,'Objective'],table:[[...values,objective]]}]}
 }
