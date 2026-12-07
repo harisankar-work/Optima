@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Strengthened verification with independent primal residuals, original-unit objective checks and continuous dual bounds. Poorly resolved results show numerical uncertainty.
+- Fixed incorrect optima and slope or resource recommendations from the QA audit. Reports and plots distinguish current verified outcomes from stale results.
+- Preserved legacy projects and scenarios, guarded saves against concurrent changes, and checked backup limits before export. Existing scenario inputs can be restored and re-solved under the current verifier.
+- Added reproducible numerical, browser, offline, keyboard and migration regression coverage.
+
 ## 0.1.0
 
 - Added the browser workspace, solver library, editable templates, Learn and Practice.

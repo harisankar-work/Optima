@@ -2,6 +2,9 @@ import {useEffect,useRef} from 'react'
 import {geometry} from '../core/lp'
 import type {LP} from '../core/models'
 
+const tickLabel=(value:number)=>value!==0&&(Math.abs(value)>=1e6||Math.abs(value)<1e-3)
+ ?value.toExponential(2)
+ :Number(value.toPrecision(4)).toString()
 const colors=['#7953df','#35a38b','#d97855','#6983d5','#a976bd']
 export function Plot({model,point,hero=false}:{model:LP;point?:number[];hero?:boolean}){
  const ref=useRef<HTMLCanvasElement>(null)
@@ -39,13 +42,13 @@ export function Plot({model,point,hero=false}:{model:LP;point?:number[];hero?:bo
    for(let i=0;i<=6;i++){
     const at=x(rangeX*i/6)
     line(at,top,at,top+ph)
-    c.fillText(Number((rangeX*i/6).toPrecision(2)).toString(),at,h-bottom+15)
+    c.fillText(tickLabel(rangeX*i/6),at,h-bottom+15)
    }
    c.textAlign='right'
    for(let j=0;j<=4;j++){
     const at=y(rangeY*j/4)
     line(left,at,w-right,at)
-    if(j)c.fillText(Number((rangeY*j/4).toPrecision(2)).toString(),left-7,at+3)
+    if(j)c.fillText(tickLabel(rangeY*j/4),left-7,at+3)
    }
    const clip=(a:number,b:number,d:number,poly:number[][])=>{
     const out:number[][]=[]

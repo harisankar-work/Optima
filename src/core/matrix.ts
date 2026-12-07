@@ -1,4 +1,4 @@
-import {EPS,close,errorResult,sum} from './models'
+import {EPS,close,conserved,errorResult,sum} from './models'
 import type {Assignment,Options,Solution,Trace,Transport} from './models'
 
 type Cell=[number,number]
@@ -234,7 +234,7 @@ export function transportation(m:Transport,opts:Options):Solution{
   basis.delete(leaving);basis.add(cell)
   snap(stepping?'Stepping Stone improvement':'MODI improvement','Opportunity cost '+Number(reduced.toPrecision(6))+' per unit. Shift '+quantity+' units around the alternating cycle.',cell,operations)
  }
- if(matrix.some((r,i)=>!close(sum(r),supply[i]))||cols.some((_,j)=>!close(sum(matrix.map(r=>r[j])),demand[j])))return errorResult('numerical-error','The allocation failed conservation checks in the original units.',steps)
+ if(matrix.some((r,i)=>!conserved(sum(r),supply[i]))||cols.some((_,j)=>!conserved(sum(matrix.map(r=>r[j])),demand[j])))return errorResult('numerical-error','The allocation failed conservation checks in the original units.',steps)
  const objective=sum(cells.map(c=>matrix[c[0]][c[1]]*cost(c)))
  return {status:'optimal',message:'An optimal shipment plan was found.',matrix,objective,steps,rowNames:rows,colNames:cols,alternate,degenerate:[...basis].some(([i,j])=>matrix[i][j]<=EPS)}
 }

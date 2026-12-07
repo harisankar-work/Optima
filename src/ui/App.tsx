@@ -8,7 +8,7 @@ import {methods,modelSchema} from '../core/models'
 import {solveLP} from '../core/lp'
 import {clear,makeProject,projects,put,putAll,remove} from '../core/storage'
 import type {Project} from '../core/storage'
-import {download,exportFile,importFile} from '../core/files'
+import {createBackup,download,exportFile,importFile} from '../core/files'
 import {Plot} from './Plot'
 import {Workspace} from './Workspace'
 import {Learn,Practice} from './Learning'
@@ -44,6 +44,8 @@ export function App(){
  const [newMenu,setNewMenu]=useState(false)
  const fileInput=useRef<HTMLInputElement>(null)
  const dialog=useRef<HTMLDialogElement>(null)
+ const searchInput=useRef<HTMLInputElement>(null)
+ const searchReturnFocus=useRef<HTMLElement|null>(null)
  const refresh=()=>projects().then(setSaved).catch(()=>setNotice('Local project storage is unavailable. Export your current work to keep a copy.'))
  useEffect(()=>{void refresh();const listen=()=>{setPage(getPage());setDrawer(false)};window.addEventListener('hashchange',listen);return ()=>window.removeEventListener('hashchange',listen)},[])
  useEffect(()=>{document.documentElement.dataset.theme=theme;setPreference('optima-theme',theme)},[theme])
@@ -52,16 +54,23 @@ export function App(){
  useEffect(()=>{
   const node=dialog.current
   if(!node)return
-  if(search&&!node.open)node.showModal()
+  if(search&&!node.open){
+   searchReturnFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null
+   node.showModal()
+   searchInput.current?.focus()
+  }
   if(!search&&node.open)node.close()
  },[search])
- const save=(p:Project)=>{
-  const parsed=modelSchema.safeParse(p.model)
-  if(parsed.success)void put({...p,model:parsed.data}).then(refresh).catch(()=>setNotice('This draft could not be saved. Export a copy to keep your work.'))
+ const save=(p:Project,previous?:Pick<Project,'revision'>)=>{
+  void put(p,previous).then(refresh).catch(error=>{
+   const conflict=error instanceof Error&&error.message.startsWith('This project was deleted or changed')
+   setNotice(conflict?error.message:'This draft could not be saved. Export a copy to keep your work.')
+   if(conflict)void refresh()
+  })
  }
  const go=(p:Page)=>{location.hash='/'+p;setPage(p);setSearch(false);setDrawer(false);setNewMenu(false);window.scrollTo(0,0)}
- const open=(p:Project)=>{setActive(p);save(p);go('workspace')}
- const start=(m:Model,preferred=m.kind==='lp'&&m.domains?.some(d=>d!=='continuous')?'branch-bound':methods[m.kind][0].value)=>open(makeProject(m,preferred))
+ const open=(p:Project,isNew=false)=>{setActive(p);if(isNew)save(p);go('workspace')}
+ const start=(m:Model,preferred=m.kind==='lp'&&m.domains?.some(d=>d!=='continuous')?'branch-bound':methods[m.kind][0].value)=>open(makeProject(m,preferred),true)
  const startInteger=()=>start({...product,name:'Untitled Integer Program',unit:'',variables:['x₁','x₂'],domains:['integer','integer'],objective:[0,0],rows:[{label:'Constraint 1',a:[0,0],b:0,op:'<='}]},'branch-bound')
  const startBlank=(kind:Model['kind'])=>{
   const sample=starter[kind]
@@ -78,7 +87,7 @@ export function App(){
     await putAll(imported.backup.map(p=>({...p,id:crypto.randomUUID()})))
     await refresh();go('projects');setNotice('Restored '+imported.backup.length+' projects.');return
    }
-   if(imported.project)open({...imported.project,id:crypto.randomUUID(),updated:Date.now()})
+   if(imported.project)open({...imported.project,id:crypto.randomUUID(),updated:Date.now()},true)
    else start(imported.model)
    setNotice('Project imported.')
   }catch(e){setNotice(e instanceof Error?e.message:'Import failed.')}
@@ -92,7 +101,7 @@ export function App(){
  const commandItems=[...navigation.flat().map(n=>({name:n.label,icon:n.icon,action:()=>go(n.page)})),...kinds.map(k=>({name:k.title,icon:k.icon,action:()=>startBlank(k.kind)})),{name:'Integer Programming',icon:GitBranch,action:startInteger},...examples.map(e=>({name:e.model.name,icon:FileText,action:()=>start(e.model,e.model.kind==='lp'&&!e.model.domains?'two-phase':undefined)}))].filter(item=>item.name.toLowerCase().includes(query.trim().toLowerCase()))
  const recent=(items:Project[])=><div className="project-list">{items.map(p=>{
   const kind=kinds.find(k=>k.kind===p.model.kind)!
-  return <div className="project-row" key={p.id}><button className="project-open" onClick={()=>open(p)}><span className={'module-icon '+kind.color}><kind.icon size={17}/></span><span><b>{p.model.name}</b><small>{kind.title} · {new Date(p.updated).toLocaleDateString()}</small></span></button>{page==='projects'&&<div className="project-actions"><button className="button small" onClick={()=>open({...makeProject({...p.model,name:(p.model.name+' copy').slice(0,80)},p.method),scenarios:structuredClone(p.scenarios),history:structuredClone(p.history)})}>Duplicate</button><button className="button small" onClick={()=>void exportFile(p,'json')}>Export</button><button className="button small danger" onClick={()=>void deleteProject(p.id)}>Delete</button></div>}</div>
+  return <div className="project-row" key={p.id}><button className="project-open" onClick={()=>open(p)}><span className={'module-icon '+kind.color}><kind.icon size={17}/></span><span><b>{p.model.name}</b><small>{kind.title} · {new Date(p.updated).toLocaleDateString()}</small></span></button>{page==='projects'&&<div className="project-actions"><button className="button small" onClick={()=>open({...makeProject({...p.model,name:(p.model.name+' copy').slice(0,80)},p.method),scenarios:structuredClone(p.scenarios),history:structuredClone(p.history)},true)}>Duplicate</button><button className="button small" onClick={()=>void exportFile(p,'json')}>Export</button><button className="button small danger" onClick={()=>void deleteProject(p.id)}>Delete</button></div>}</div>
  })}</div>
  const moduleCards=(library=false)=><div className="module-grid">{kinds.map(k=><article className="module-card" key={k.kind}>
   <div className="card-top"><span className={'module-icon '+k.color}><k.icon size={22}/></span><span className={'tag '+k.color}>{k.tag}</span></div>
@@ -100,7 +109,7 @@ export function App(){
   <button className="text-button" onClick={()=>startBlank(k.kind)}>Open solver <ArrowRight size={15}/></button>
  </article>)}</div>
  return <div className="app-shell">
-  <a className="skip" href="#main-content">Skip to content</a>
+  <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content')?.focus()}}>Skip to content</a>
   {drawer&&<button className="drawer-scrim" aria-label="Close navigation" onClick={()=>setDrawer(false)}/>}
   <aside className={'sidebar '+(drawer?'shown':'')} aria-label="Primary sidebar">
    <button className="brand" onClick={()=>go('home')}><span className="brand-mark"><ChartNoAxesCombined size={23} strokeWidth={2.15}/></span><span><strong>{brand.name}</strong><small>{brand.descriptor}</small></span></button>
@@ -132,16 +141,16 @@ export function App(){
      return <article className="module-card" key={e.model.name}><div className="card-top"><span className={'module-icon '+k.color}><k.icon size={20}/></span><span className={'tag '+k.color}>{k.tag}</span></div><h3>{e.model.name}</h3><p>{e.description}</p><dl><dt>Assumptions</dt><dd>{e.assumption}</dd><dt>Expected objective</dt><dd>{e.expected.toLocaleString()} {e.model.unit}</dd></dl><button className="text-button" onClick={()=>start(e.model,e.model.kind==='lp'&&!e.model.domains?'two-phase':undefined)}>Use template <ArrowRight size={15}/></button></article>
     })}</div></>}
     {page==='projects'&&<><div className="welcome split"><div><h1>Saved projects</h1><p>Manage models and scenarios saved in this browser.</p></div><button className="button" onClick={()=>fileInput.current?.click()}><ArrowDownToLine size={16}/> Import file</button></div><section className="bottom-panel">{saved.length?recent(saved):<div className="empty-row"><span className="module-icon neutral"><FolderOpen size={20}/></span><div><b>No saved projects yet</b><p>Start with a solver or import an Optima project.</p></div></div>}</section></>}
-    {page==='workspace'&&(active?<Workspace key={active.id} project={active} precision={precision} onChange={p=>{const draft={...p,updated:Date.now()};setActive(draft);save(draft)}} onImport={()=>fileInput.current?.click()} onNotice={setNotice}/>:<section className="bottom-panel"><h1>Optimization workspace</h1><p>Open a saved project or choose a solver to create a model.</p><button className="button primary" onClick={()=>go('solvers')}>Browse solvers</button></section>)}
+    {page==='workspace'&&(active?<Workspace key={active.id} project={active} precision={precision} onChange={p=>{const checked=modelSchema.safeParse(p.model);if(!checked.success){setActive(p);return}const draft={...p,model:checked.data,revision:crypto.randomUUID(),updated:Math.max(Date.now(),p.updated+1)};setActive(draft);save(draft,p)}} onImport={()=>fileInput.current?.click()} onNotice={setNotice}/>:<section className="bottom-panel"><h1>Optimization workspace</h1><p>Open a saved project or choose a solver to create a model.</p><button className="button primary" onClick={()=>go('solvers')}>Browse solvers</button></section>)}
     {page==='learn'&&<Learn onStart={()=>start(product)} onPractice={()=>go('practice')}/>}
     {page==='practice'&&<Practice/>}
     {page==='docs'&&<><div className="welcome"><h1>Documentation</h1><p>Modeling conventions, solver limits, and data formats.</p></div><div className="reading"><section className="bottom-panel"><h2>Model conventions</h2><p>LP variables are nonnegative and continuous. Enter coefficients in consistent units. Use Two-Phase or Symbolic Big M when the model has equality or lower-bound constraints that need artificial variables.</p><p>Simplex uses Cj − Zj on the internal maximization objective and Bland’s selection rule. Rows are scaled before pivoting. Dual Simplex requires a dual-feasible slack basis.</p></section><section className="bottom-panel"><h2>Transportation and assignment</h2><p>Use X for an unavailable route or pairing. Rectangular models receive zero-cost dummy entries. Dummy supply represents unfilled demand and dummy destinations represent unused supply. Dummy assignments indicate unmatched tasks or people.</p></section><section className="bottom-panel"><h2>Files and verification</h2><p>Export a solver’s CSV or XLSX template and edit its cells while keeping the header. Use JSON to carry a project and scenarios between devices. HiGHS independently checks feasibility status and objective agreement.</p><p>Inputs support up to 40 rows and 40 columns. The educational algorithms use floating-point arithmetic. The fraction view approximates display values.</p></section></div></>}
-    {page==='settings'&&<><div className="welcome"><h1>Settings</h1><p>Manage display preferences and local data.</p></div><div className="reading"><section className="bottom-panel settings-panel"><h2>Display</h2><label>Theme <select value={theme} onChange={e=>setTheme(e.target.value)}><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Decimal precision <select value={precision} onChange={e=>setPrecision(Number(e.target.value))}>{[2,3,4,5,6,8].map(n=><option key={n}>{n}</option>)}</select></label></section><section className="bottom-panel"><h2>Local data</h2><p>Your browser can clear local storage. Export projects for a durable backup.</p><div className="actions"><button className="button" onClick={()=>download(new Blob([JSON.stringify({format:'optima-backup-v1',projects:saved},null,2)],{type:'application/json'}),'optima-project-backup.json')}>Back up projects</button><button className="button" onClick={()=>fileInput.current?.click()}>Restore backup</button><button className="button danger" onClick={async()=>{if(confirm('Delete all local projects?')){try{await clear();setActive(undefined);await refresh();setNotice('Local projects deleted.')}catch{setNotice('Local projects could not be deleted.')}}}}>Delete local projects</button></div></section></div></>}
+    {page==='settings'&&<><div className="welcome"><h1>Settings</h1><p>Manage display preferences and local data.</p></div><div className="reading"><section className="bottom-panel settings-panel"><h2>Display</h2><label>Theme <select value={theme} onChange={e=>setTheme(e.target.value)}><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Decimal precision <select value={precision} onChange={e=>setPrecision(Number(e.target.value))}>{[2,3,4,5,6,8].map(n=><option key={n}>{n}</option>)}</select></label></section><section className="bottom-panel"><h2>Local data</h2><p>Your browser can clear local storage. Export projects for a durable backup.</p><div className="actions"><button className="button" onClick={()=>{try{download(createBackup(saved),'optima-project-backup.json')}catch(error){setNotice(error instanceof Error?error.message:'The backup could not be exported.')}}}>Back up projects</button><button className="button" onClick={()=>fileInput.current?.click()}>Restore backup</button><button className="button danger" onClick={async()=>{if(confirm('Delete all local projects?')){try{await clear();setActive(undefined);await refresh();setNotice('Local projects deleted.')}catch{setNotice('Local projects could not be deleted.')}}}}>Delete local projects</button></div></section></div></>}
     {page==='about'&&<><div className="welcome"><h1>About {brand.name}</h1><p>An open-source browser workspace for operations research.</p></div><section className="bottom-panel reading"><h2>Learn, solve, decide</h2><p>Optima combines educational solution traces, independent mathematical verification, and decision support for linear programming, transportation, and assignment.</p><p>Original code is MIT-licensed. Calculations run in this browser, with project data stored on your device.</p></section></>}
    </main>
   </div>
   <input ref={fileInput} type="file" accept=".csv,.json,.xlsx" hidden onChange={e=>void file(e.target.files?.[0])}/>
   {(notice||importing)&&<div className="toast" role="status">{importing?'Reading project…':notice}<button className="icon-button" aria-label="Dismiss notification" onClick={()=>setNotice('')}><X size={16}/></button></div>}
-  <dialog ref={dialog} aria-label="Search workspace" onClose={()=>setSearch(false)} onClick={e=>{if(e.target===dialog.current)setSearch(false)}}><div className="command"><label className="command-input"><Search size={20}/><input autoFocus value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search pages, solvers, and templates" aria-label="Search pages, solvers, and templates" onKeyDown={e=>{if(e.key==='Enter')commandItems[0]?.action()}}/><button className="icon-button" aria-label="Close search" onClick={()=>setSearch(false)}><X size={17}/></button></label><div className="command-results">{commandItems.length?commandItems.map((item,i)=><button key={i} onClick={item.action}><item.icon size={17}/>{item.name}<ChevronRight size={15}/></button>):<p>No matching pages, solvers, or templates.</p>}</div></div></dialog>
+  <dialog ref={dialog} aria-label="Search workspace" onClose={()=>{setSearch(false);searchReturnFocus.current?.focus()}} onClick={e=>{if(e.target===dialog.current)setSearch(false)}}><div className="command"><div className="command-input"><Search size={20}/><input ref={searchInput} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search pages, solvers, and templates" aria-label="Search pages, solvers, and templates" onKeyDown={e=>{if(e.key==='Enter'&&query.trim())commandItems[0]?.action()}}/><button className="icon-button" aria-label="Close search" onClick={()=>setSearch(false)}><X size={17}/></button></div><div className="command-results">{commandItems.length?commandItems.map((item,i)=><button key={i} onClick={item.action}><item.icon size={17}/>{item.name}<ChevronRight size={15}/></button>):<p>No matching pages, solvers, or templates.</p>}</div></div></dialog>
  </div>
 }

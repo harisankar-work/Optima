@@ -1,5 +1,5 @@
 import {domainRows} from './integerBounds'
-import {close,dot,errorResult} from './models'
+import {close,dot,linearBoundClose,errorResult} from './models'
 import type {BranchNode,LP,Options,Solution,Trace} from './models'
 import {resources,solveLP} from './lp'
 
@@ -7,7 +7,7 @@ type Node={id:number;parent?:number;depth:number;condition:string;rows:LP['rows'
 const integral=(x:number)=>Math.abs(x-Math.round(x))<=1e-7
 const feasible=(model:LP,x:number[])=>model.rows.every(r=>{
  const activity=dot(r.a,x)
- return close(activity,r.b,1e-9)||(r.op==='<='?activity<r.b:r.op==='>='&&activity>r.b)
+ return linearBoundClose(r.a,x,activity,r.b)||(r.op==='<='?activity<r.b:r.op==='>='&&activity>r.b)
 })
 
 export function branchBound(model:LP,options:Options):Solution{

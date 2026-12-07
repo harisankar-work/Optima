@@ -1,6 +1,6 @@
 import type {Model,Solution} from './models'
 import {modelSchema} from './models'
-import {backupSchema,projectSchema} from './storage'
+import {backupSchema,maxBackupProjects,projectSchema} from './storage'
 import type {Project} from './storage'
 
 type Value=string|number
@@ -66,6 +66,17 @@ export async function importFile(file:File):Promise<{model:Model;project?:Projec
  throw Error('Choose a CSV, XLSX, or JSON file.')
 }
 
+function jsonBlob(value:unknown){
+ const blob=new Blob([JSON.stringify(value)],{type:'application/json'})
+ if(blob.size>maxBytes)throw Error('This export exceeds the 2 MiB import limit.')
+ return blob
+}
+
+export function createBackup(projects:Project[]){
+ if(projects.length>maxBackupProjects)throw Error('A backup can restore at most 200 projects. Export projects individually.')
+ return jsonBlob({format:'optima-backup-v1',projects})
+}
+
 export function download(data:Blob,name:string){
  const url=URL.createObjectURL(data)
  const a=document.createElement('a')
@@ -74,7 +85,7 @@ export function download(data:Blob,name:string){
 }
 export async function exportFile(p:Project,format:'json'|'csv'|'xlsx',r?:Solution){
  const name=p.model.name.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,80)||'optima'
- if(format==='json'){download(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),name+'.json');return}
+ if(format==='json'){download(jsonBlob(p),name+'.json');return}
  const rows=encode(p.model)
  // XLSX uses typed strings. CSV needs formula-prefix escaping.
  if(format==='csv'){

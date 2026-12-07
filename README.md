@@ -20,7 +20,7 @@ Optima is an MIT-licensed operations research workspace for building, solving, a
 | Transportation | Northwest Corner, Least Cost, Vogel, MODI, Stepping Stone, and residual flow for prohibited routes |
 | Assignment | Hungarian shortest augmenting path, minimize or maximize, rectangular matrices, prohibited entries |
 
-Open **Solver Library** to start a blank model or use **Business Templates** for worked examples. Import and export model tables as CSV or XLSX, export projects and scenarios as JSON, and print solution reports to PDF. Projects are stored per browser and site address. To move saved work to another address or device, export the project as JSON and import it there.
+Open **Solver Library** to start a blank model or use **Business Templates** for worked examples. Import and export model tables as CSV or XLSX, export projects and scenarios as JSON, and print solution reports to PDF. Projects are stored per browser and site address. Restore and re-solve scenarios saved by an earlier solver before using their results in comparisons. To move saved work to another address or device, export the project as JSON and import it there.
 
 ## Run locally
 
@@ -50,6 +50,7 @@ npm run e2e
 - [Architecture](docs/ARCHITECTURE.md)
 - [Algorithms and supported features](docs/ALGORITHMS.md)
 - [Testing](docs/TESTING.md)
+- [Production audit](docs/qa/AUDIT_REPORT.md)
 - [Reference and license research](docs/RESEARCH.md)
 - [Implementation progress](docs/PROGRESS.md)
 - [Delivery report](docs/DELIVERY.md)
