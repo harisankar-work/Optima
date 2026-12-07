@@ -8,7 +8,7 @@ Push this project directory to a GitHub repository. In Vercel, import that repos
 
 ## GitHub Pages
 
-Place the project files at the repository root and push to `main`. Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The included Pages workflow uploads and deploys `dist/`. Project Pages URLs use paths of the form `https://OWNER.github.io/REPO/#/solvers`.
+Place the project files at the repository root and push to `main`. Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. Then open **Actions → GitHub Pages → Run workflow** on `main` to build and deploy `dist/`. Run it again when you want to publish an update. Project Pages URLs use paths of the form `https://OWNER.github.io/REPO/#/solvers`.
 
 ## Verify
 
