@@ -77,3 +77,18 @@ test('keeps page-level layout within mobile and desktop viewports',async({page})
   }
  }
 })
+
+test('keeps wide model tables within the editor on narrow screens',async({page})=>{
+ for(const width of [320,390]){
+  await page.setViewportSize({width,height:880})
+  for(const name of ['Manufacturing Product Mix','Capital Budget Knapsack','Warehouse Distribution','Employee Assignment']){
+   await page.goto('/#/templates')
+   const template=page.locator('article').filter({has:page.getByRole('heading',{name,exact:true})})
+   await template.getByRole('button',{name:'Use template'}).click()
+   const table=page.getByRole('region',{name:/constraint coefficient table|cost and allocation input table/i})
+   await expect(table).toBeVisible()
+   expect(await table.evaluate(element=>element.scrollWidth)).toBeGreaterThan(await table.evaluate(element=>element.clientWidth))
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth),name+' at '+width).toBe(width)
+  }
+ }
+})

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- Fixed page-wide overflow in the linear, integer, transportation and assignment editors at 320 and 390 CSS pixels. Wide coefficient tables scroll inside the editor and retain their accessible headers.
+
+- Added symmetric, asymmetric, and Euclidean travelling salesman models with exact search, independently checked subtour constraints, bounded heuristics, route traces, and six worked templates.
+
+- Added interactive network editing, seven worked templates, shortest paths, spanning trees and forests, maximum flow and cut analysis, and independently checked minimum-cost flow.
+
+- Added a local Project Management workspace for CPM, PERT and deadline-based project crashing, with independently checked results, activity traces, Gantt and precedence charts, and worked examples.
+
 ## Production stabilization (2026-12-07)
 
 - Strengthened verification with independent primal residuals, original-unit objective checks and continuous dual bounds. Poorly resolved results show numerical uncertainty.

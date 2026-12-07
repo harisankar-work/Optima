@@ -6,12 +6,12 @@ import {solveLP} from '../src/core/lp'
 import {educate} from '../src/core/solve'
 import {verify} from '../src/core/verification'
 import {decode,encode,importFile} from '../src/core/files'
-import type {LP,Method,Options,Model,Transport,Assignment} from '../src/core/models'
+import type {LP,Method,Options,OptimizationModel,Transport,Assignment} from '../src/core/models'
 
 const opts=(method:Method,limit=300):Options=>({method,limit,seconds:12})
 let highs:Highs
 beforeAll(async()=>{highs=await load()})
-const solve=async(m:Model,method:Method)=>{
+const solve=async(m:OptimizationModel,method:Method)=>{
  const options=opts(method)
  const r=await educate(m,options)
  expect(verify(m,r,options,highs),JSON.stringify({status:r.status,message:r.message,value:r.objective})).toMatchObject({matches:true})

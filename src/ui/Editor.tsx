@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {Plus,Trash2} from 'lucide-react'
-import type {LP,Model} from '../core/models'
+import type {LP,OptimizationModel as Model} from '../core/models'
 
 export function NumberCell({label,value,onChange,allowX=false,isNonnegative=false}:{label:string;value:number|null;onChange:(v:number|null)=>void;allowX?:boolean;isNonnegative?:boolean}){
  const [draft,setDraft]=useState(value===null?'X':String(value))

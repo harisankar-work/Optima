@@ -13,14 +13,21 @@ Optima is an MIT-licensed operations research workspace for building, solving, a
 
 ## Supported models
 
+Version 0.2.0 adds project scheduling, graph optimization and single-vehicle tour planning. See the [v0.2.0 release notes](https://github.com/harisankar-work/Optima/releases/tag/v0.2.0) for production verification and compatibility limits.
+
 | Model | Educational methods |
 | --- | --- |
 | Continuous LP | Graphical, standard primal simplex, two-phase simplex, symbolic Big M, dual simplex for a dual-feasible slack basis |
 | Integer programming | Educational branch and bound for pure integer, mixed-integer, and binary models with independent HiGHS MIP verification |
 | Transportation | Northwest Corner, Least Cost, Vogel, MODI, Stepping Stone, and residual flow for prohibited routes |
 | Assignment | Hungarian shortest augmenting path, minimize or maximize, rectangular matrices, prohibited entries |
+| Project management | CPM, PERT, and least-cost crashing with Gantt and precedence views |
+| Network optimization | Dijkstra, Bellman–Ford, Floyd–Warshall, Prim, Kruskal, Edmonds–Karp, and minimum-cost flow |
+| Travelling Salesman | Enumeration, Held–Karp, assignment-bounded search, nearest neighbour, insertion, and 2-opt |
 
 Open **Solver Library** to start a blank model or use **Business Templates** for worked examples. Import and export model tables as CSV or XLSX, export projects and scenarios as JSON, and print solution reports to PDF. Projects are stored per browser and site address. Restore and re-solve scenarios saved by an earlier solver before using their results in comparisons. To move saved work to another address or device, export the project as JSON and import it there.
+
+See the [project management guide](docs/PROJECT_MANAGEMENT.md), [network optimization guide](docs/NETWORK_OPTIMIZATION.md), and [travelling salesman guide](docs/TRAVELLING_SALESMAN.md) for examples, file formats, and solver limits.
 
 ## Run locally
 
@@ -50,6 +57,7 @@ npm run e2e
 - [Architecture](docs/ARCHITECTURE.md)
 - [Algorithms and supported features](docs/ALGORITHMS.md)
 - [Testing](docs/TESTING.md)
+- [v0.2 release candidate audit](docs/qa/V0.2_RELEASE_CANDIDATE.md)
 - [Production release verification and limitations](docs/qa/RELEASE_READINESS.md)
 - [Production audit](docs/qa/AUDIT_REPORT.md)
 - [Reference and license research](docs/RESEARCH.md)
