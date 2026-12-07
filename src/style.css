@@ -198,7 +198,7 @@ dialog::backdrop{background:#15102280}
 @media(min-width:1440px){.content{padding-left:39px;padding-right:39px}.topbar{padding-inline:39px}.hero{padding-inline:37px}.module-card{padding:18px}}
 @media(max-width:1050px){.app-shell{grid-template-columns:195px minmax(0,1fr)}.topbar,.content{padding-inline:22px}.hero{padding-inline:21px;gap:14px}.module-grid{gap:9px}.module-card{padding:13px}.solver-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:790px){.app-shell{display:block}.sidebar{display:none;position:fixed;inset:0 auto 0 0;width:230px}.sidebar.shown{display:flex}.drawer-scrim{display:block;position:fixed;inset:0;z-index:9;background:#100b276b}.mobile-nav{display:inline-grid}.topbar,.content{padding-inline:16px}.topbar{height:56px}.content{padding-top:22px}.breadcrumb>span,.breadcrumb>svg{display:none}.hero{padding:19px}.hero h2{font-size:32px}}
-@media(max-width:560px){.actions{flex-wrap:wrap}.top-actions{gap:5px}.topbar{padding-inline:9px}.breadcrumb{gap:2px}.search-button{min-width:0;padding-inline:8px}.search-button span,.search-button kbd,.new-project>svg:last-child{display:none}.new-project{padding-inline:7px}.topbar .theme{width:30px}.content{padding-inline:13px}.hero,.module-grid,.home-bottom,.result-grid{grid-template-columns:minmax(0,1fr)}.hero{padding:16px}.hero h2{font-size:29px}.hero-plot canvas{height:130px}.desktop-break{display:none}.welcome{margin-bottom:15px}.content h1{font-size:25px}.workspace-title,.split,.project-row{align-items:flex-start;flex-wrap:wrap}.section-head{align-items:flex-start}.section-head .text-button{font-size:11px}.plot canvas{height:220px}.tab{font-size:11px}.tabs{gap:8px}}
+@media(max-width:560px){.actions{flex-wrap:wrap}.top-actions{gap:5px}.topbar{padding-inline:9px}.breadcrumb{gap:2px}.search-button{min-width:0;padding-inline:8px}.search-button span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.search-button kbd,.new-project>svg:last-child{display:none}.new-project{padding-inline:7px}.topbar .theme{width:30px}.content{padding-inline:13px}.hero,.module-grid,.home-bottom,.result-grid{grid-template-columns:minmax(0,1fr)}.hero{padding:16px}.hero h2{font-size:29px}.hero-plot canvas{height:130px}.desktop-break{display:none}.welcome{margin-bottom:15px}.content h1{font-size:25px}.workspace-title,.split,.project-row{align-items:flex-start;flex-wrap:wrap}.section-head{align-items:flex-start}.section-head .text-button{font-size:11px}.plot canvas{height:220px}.tab{font-size:11px}.tabs{gap:8px}}
 .print-model{display:none}
 @media print{.print-model{display:block}.sidebar,.topbar,.print-hide,.toast,.skip{display:none!important}.app-shell,.result-grid{display:block;min-height:0}.content{padding:0}.bottom-panel{box-shadow:none;break-inside:avoid;margin-bottom:10px}.table-scroll{overflow:visible}.workspace-title h1{font-size:22px}body{background:#fff;color:#111}}
 .version-history{border-top:1px solid var(--edge);padding-top:12px}
@@ -206,3 +206,32 @@ dialog::backdrop{background:#15102280}
 .version-history li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--edge)}
 .allocation-plot{border:1px solid var(--edge);border-radius:7px;padding:8px 10px;background:var(--subtle-surface)}
 .allocation-plot canvas{display:block;width:100%}
+
+/* Project scheduling */
+.schedule-editor{display:grid;gap:.75rem}
+.schedule-editor fieldset{min-width:0;margin:0;padding:.6rem .8rem;border:1px solid var(--edge);border-radius:10px}
+.schedule-editor legend{font-weight:700;padding:0 .35rem}
+.schedule-activity-actions{justify-content:space-between;align-items:flex-start}
+.schedule-activity-actions details{flex:1}
+.schedule-checkbox{display:flex;align-items:center;gap:.55rem;padding:.3rem 0}
+.schedule-checkbox input{width:auto;min-width:auto}
+.schedule-visual .table-scroll{margin-top:.7rem}
+.gantt-chart{min-width:31rem;padding:.45rem .75rem}
+.gantt-row{display:grid;grid-template-columns:minmax(9rem,28%) 1fr;gap:.75rem;align-items:center;min-height:2.5rem}
+.gantt-ticks>div{display:flex;justify-content:space-between;font-size:.8rem}
+.gantt-track{position:relative;min-height:1.9rem;border-bottom:1px solid var(--edge);margin-inline-end:1.25rem}
+.gantt-bar,.schedule-node{position:absolute;display:block;cursor:pointer;border:1px solid var(--edge);color:var(--ink);background:var(--surface);border-radius:6px;font-weight:700}
+.gantt-bar{height:1.6rem;min-width:1.6rem;overflow:hidden}
+.gantt-bar.critical,.schedule-node.critical{border:2px solid currentColor;background:var(--purple-light)}
+.gantt-bar[aria-pressed=true],.schedule-node[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}
+.schedule-network{position:relative}
+.schedule-network svg{position:absolute;inset:0;color:var(--ink)}
+.schedule-network svg>path{fill:none;stroke:currentColor;stroke-width:1}
+.schedule-network svg>path.critical{stroke-width:2.5}
+.schedule-node{height:44px;width:112px;overflow:hidden;padding:3px 5px;font-size:.75rem}
+
+.schedule-result{grid-column:1/-1;min-width:0}
+.schedule-solver-grid .editor-panel{min-width:0}
+
+.schedule-practice{margin-top:1rem}
+.schedule-practice form{display:grid;gap:.6rem}

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added a local Project Management workspace for CPM, PERT and deadline-based project crashing, with independently checked results, activity traces, Gantt and precedence charts, and worked examples.
+
 ## Production stabilization (2026-12-07)
 
 - Strengthened verification with independent primal residuals, original-unit objective checks and continuous dual bounds. Poorly resolved results show numerical uncertainty.

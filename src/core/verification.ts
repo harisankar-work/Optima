@@ -1,6 +1,6 @@
 import type {Highs,ModelData,Solution as HighsSolution} from 'highs'
 import {sum} from './models'
-import type {Model,Options,Solution,Verification} from './models'
+import type {OptimizationModel as Model,Options,Solution,Verification} from './models'
 import {balanced} from './matrix'
 import {domainRows} from './integerBounds'
 

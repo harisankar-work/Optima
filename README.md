@@ -22,6 +22,8 @@ Optima is an MIT-licensed operations research workspace for building, solving, a
 
 Open **Solver Library** to start a blank model or use **Business Templates** for worked examples. Import and export model tables as CSV or XLSX, export projects and scenarios as JSON, and print solution reports to PDF. Projects are stored per browser and site address. Restore and re-solve scenarios saved by an earlier solver before using their results in comparisons. To move saved work to another address or device, export the project as JSON and import it there.
 
+The Phase 2 Project Management work includes CPM, PERT and project crashing. See the [scheduling guide](docs/PROJECT_MANAGEMENT.md) for examples, file formats and solver limits.
+
 ## Run locally
 
 Use Node.js 24 and npm.

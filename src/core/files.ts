@@ -10,6 +10,11 @@ const formulaPrefix=(s:string)=>/^'*[\s\uFEFF]*[=+\-@]/.test(s)||/^'*[\r\n\t]/.t
 const spreadsheetText=(s:Value):Value=>typeof s==='string'&&formulaPrefix(s)?"'"+s:s
 const unescapeField=(s:Value)=>typeof s==='string'&&s.startsWith("'")&&formulaPrefix(s.slice(1))?s.slice(1):s
 export function encode(m:Model):Sheet{
+ if(m.kind==='schedule')return [
+  ['Optima',1,m.kind,m.name,m.unit,m.costUnit,m.deadline??''],
+  ['ID','Activity','Predecessors','Duration','Optimistic','Most likely','Pessimistic','Minimum duration','Crash cost per time unit'],
+  ...m.activities.map(a=>[a.id,a.label,a.predecessors.join(','),a.duration,a.optimistic,a.likely,a.pessimistic,a.minimum,a.crashRate])
+ ]
  const meta=['Optima',1,m.kind,m.name,m.unit,m.kind==='transport'?'min':m.sense]
  if(m.kind==='lp')return [meta,['Variables',...m.variables],['Objective',...m.objective],...(m.domains?[['Variable domains',...m.domains]]:[]),...m.rows.map(r=>[r.label,r.op,r.b,...r.a])]
  if(m.kind==='transport')return [meta,['Destinations',...m.destinations],['Demand',...m.demand],...m.sources.map((s,i)=>[s,m.supply[i],...m.costs[i].map(v=>v??'X')])]
@@ -34,6 +39,13 @@ export function decode(sheet:Sheet,escaped=true):Model{
  }else if(kind==='transport'){
   const [demand,...rows]=body
   model={kind,name,unit,destinations:names,demand:demand?.slice(1).map(numeric),sources:rows.map(r=>String(field(r[0]))),supply:rows.map(r=>numeric(r[1])),costs:rows.map(r=>r.slice(2).map(cost))}
+ }else if(kind==='schedule'){
+  if(head[0]!=='ID'||body.some(row=>row.length!==9))throw Error('Use the original nine-column activity table.')
+  model={kind,name,unit,costUnit:String(field(meta[5]??'')),deadline:String(meta[6]??'').trim()===''?undefined:numeric(meta[6]),
+   activities:body.map(([id,label,predecessors,duration,optimistic,likely,pessimistic,minimum,crashRate])=>({
+    id:String(id),label:String(field(label)),predecessors:String(predecessors).split(',').map(value=>value.trim()).filter(Boolean),
+    duration:numeric(duration),optimistic:numeric(optimistic),likely:numeric(likely),pessimistic:numeric(pessimistic),minimum:numeric(minimum),crashRate:numeric(crashRate)
+   }))}
  }else if(kind==='assignment')model={kind,name,unit,sense,tasks:names,agents:body.map(r=>String(field(r[0]))),costs:body.map(r=>r.slice(1).map(cost))}
  else throw Error('This spreadsheet uses an unsupported solver type.')
  const parsed=modelSchema.safeParse(model)
@@ -97,6 +109,11 @@ export async function exportFile(p:Project,format:'json'|'csv'|'xlsx',r?:Solutio
  const sheets=[{name:'Model',rows}]
  if(r){
   const solution:Sheet=[['Status',r.status],['Objective',r.objective??''],...(r.values??[]).map((v,i)=>[p.model.kind==='lp'?p.model.variables[i]:String(i+1),v])]
+  if(r.schedule){
+   solution.push(['Project duration',r.schedule.duration],['Critical path',r.schedule.criticalPath.join(' → ')],
+    ['ID','Activity','Duration','Early start','Early finish','Late start','Late finish','Total float','Free float','Critical','Reduction','Variance'],
+    ...r.schedule.activities.map(a=>[a.id,a.label,a.duration,a.es,a.ef,a.ls,a.lf,a.totalFloat,a.freeFloat,a.critical?'Yes':'No',a.reduction??'',a.variance??'']))
+  }
   if(r.matrix)solution.push(['Allocation',...(r.colNames??[])],...r.matrix.map((row,i)=>[r.rowNames?.[i]??String(i+1),...row]))
   sheets.push({name:'Solution',rows:solution})
  }
