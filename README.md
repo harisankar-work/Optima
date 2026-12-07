@@ -50,6 +50,7 @@ npm run e2e
 - [Architecture](docs/ARCHITECTURE.md)
 - [Algorithms and supported features](docs/ALGORITHMS.md)
 - [Testing](docs/TESTING.md)
+- [Production release verification and limitations](docs/qa/RELEASE_READINESS.md)
 - [Production audit](docs/qa/AUDIT_REPORT.md)
 - [Reference and license research](docs/RESEARCH.md)
 - [Implementation progress](docs/PROGRESS.md)
