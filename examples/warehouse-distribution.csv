@@ -1,0 +1,6 @@
+Optima,1,transport,Warehouse Distribution,₹,min
+Destinations,Pune,Mumbai,Nashik
+Demand,20,35,35
+North depot,30,8,6,10
+South depot,40,9,12,13
+East depot,20,14,9,7

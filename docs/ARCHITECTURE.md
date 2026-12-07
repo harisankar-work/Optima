@@ -1,0 +1,8 @@
+# Architecture
+
+- **React and Vite** render the interface and emit relative static assets. Hash routing supports static hosts and repository subpaths. Color tokens live in `src/style.css`; product branding lives in `src/brand.ts`, with mirrored metadata in the HTML and PWA manifest.
+- **Zod models** validate labels, dimensions, limits, and input types. The educational engines return typed results with method-specific table snapshots, operations, and status information.
+- **Solver worker** runs educational computation and independently formulates the same numeric problem for HiGHS WASM. The worker retrieves the WASM asset from the app origin. Terminating the worker cancels a solve. The starter graph and practice generator use small, bounded educational computations in the UI.
+- **Verifier** checks solution status, primal feasibility and objective agreement. Integer optimization sends domains through the HiGHS integrality vector. Assignment uses the integral bipartite matching LP relaxation in the independent engine. Different vectors can verify at the same optimum.
+- **Persistence** uses IndexedDB project records with scenarios. Display preferences and practice progress use local storage. Data import and export use versioned spreadsheet layouts and validated JSON. The XLSX layer accepts capped OOXML archives with text and numeric cells and disallows formulas in the model sheet.
+- **Service worker** is generated from the built payload. Cache versioning uses the content hash. Initial caching fetches every production asset from the same origin, including WASM and lazily loaded import/export chunks.

@@ -1,0 +1,52 @@
+import {z} from 'zod'
+
+const num = z.number().finite().min(-1e12).max(1e12)
+const quantity = num.min(0)
+const label = z.string().trim().min(1).max(80)
+const labels = z.array(label).min(1).max(40)
+const vector = z.array(num).min(1).max(40)
+const costs = z.array(z.array(num.nullable()).min(1).max(40)).min(1).max(40)
+const named = {name:label, unit:z.string().max(40)}
+export const modelSchema = z.discriminatedUnion('kind',[
+  z.object({...named, kind:z.literal('lp'), sense:z.enum(['max','min']), variables:labels, domains:z.array(z.enum(['continuous','integer','binary'])).max(40).optional(), objective:vector, rows:z.array(z.object({label, a:vector, op:z.enum(['<=','>=','=']), b:num})).min(1).max(40)}),
+  z.object({...named, kind:z.literal('transport'), sources:labels, destinations:labels, supply:z.array(quantity).max(40), demand:z.array(quantity).max(40), costs}),
+  z.object({...named, kind:z.literal('assignment'), sense:z.enum(['max','min']), agents:labels, tasks:labels, costs}),
+]).superRefine((m,ctx)=>{
+  const error = (message:string)=>ctx.addIssue({code:'custom',message})
+  if(m.kind==='lp'){
+    if(new Set(m.variables).size!==m.variables.length)error('Variable names must be unique.')
+    if(m.domains&&m.domains.length!==m.variables.length)error('Each variable requires a domain.')
+    if(m.objective.length!==m.variables.length || m.rows.some(r=>r.a.length!==m.variables.length))error('Every row must match the number of variables.')
+  } else {
+    const rows=m.kind==='transport'?m.sources.length:m.agents.length
+    const cols=m.kind==='transport'?m.destinations.length:m.tasks.length
+    if(m.costs.length!==rows || m.costs.some(r=>r.length!==cols))error('The cost matrix must match the row and column labels.')
+    if(m.kind==='transport' && (m.supply.length!==rows || m.demand.length!==cols))error('Supply and demand must match the table dimensions.')
+  }
+})
+export type Model=z.infer<typeof modelSchema>
+export type LP=Extract<Model,{kind:'lp'}>
+export type Transport=Extract<Model,{kind:'transport'}>
+export type Assignment=Extract<Model,{kind:'assignment'}>
+export type Method='branch-bound'|'simplex'|'two-phase'|'big-m'|'dual'|'graphical'|'northwest'|'least-cost'|'vogel'|'stepping-stone'|'hungarian'
+export type Status='optimal'|'feasible'|'infeasible'|'unbounded'|'iteration-limit'|'time-limit'|'numerical-error'|'invalid'
+export type Trace={title:string; detail:string; headers?:string[]; rows?:string[]; table?:number[][]; symbolic?:number[]; ratios?:Array<number|null>; pivot?:[number,number]; operations?:string[]}
+export type Verification={status:string; matches:boolean; objective?:number; reason?:string}
+export type Resource={label:string; used:number; limit:number; slack:number; binding:boolean; shadow?:number; lower?:number; upper?:number}
+export type BranchNode={id:number;parent?:number;depth:number;condition:string;status:'branched'|'incumbent'|'pruned'|'infeasible'|'limited';bound?:number}
+export type Solution={
+  status:Status; message:string; objective?:number; values?:number[]; matrix?:number[][]; rowNames?:string[]; colNames?:string[];
+  steps:Trace[]; resources?:Resource[]; reduced?:number[]; objectiveRanges?:{lower:number;upper:number}[]; alternate?:boolean; degenerate?:boolean; verification?:Verification;
+  vertices?:number[][]; tree?:BranchNode[]; elapsed?:number; dual?:string[]
+}
+export type Options={method:Method; limit:number; seconds:number}
+export const EPS=1e-8
+export const sum=(values:number[])=>values.reduce((a,b)=>a+b,0)
+export const dot=(a:number[],b:number[])=>sum(a.map((v,i)=>v*b[i]))
+export const close=(a:number,b:number,tol=1e-7)=>Math.abs(a-b)<=tol*Math.max(1,Math.abs(a),Math.abs(b))
+export const errorResult=(status:Status,message:string,steps:Trace[]=[]):Solution=>({status,message,steps})
+export const methods:Record<Model['kind'],{value:Method;label:string}[]>={
+ lp:[{value:'simplex',label:'Simplex'},{value:'two-phase',label:'Two-Phase Simplex'},{value:'big-m',label:'Symbolic Big M'},{value:'dual',label:'Dual Simplex'},{value:'graphical',label:'Graphical Method'},{value:'branch-bound',label:'Branch and Bound'}],
+ transport:[{value:'vogel',label:'Vogel + MODI'},{value:'northwest',label:'Northwest Corner + MODI'},{value:'least-cost',label:'Least Cost + MODI'},{value:'stepping-stone',label:'Vogel + Stepping Stone'}],
+ assignment:[{value:'hungarian',label:'Hungarian Method'}]
+}

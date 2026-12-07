@@ -1,0 +1,5 @@
+Optima,1,lp,Manufacturing Product Mix,₹,max
+Variables,Chairs,Tables
+Objective,40,30
+Machine hours,<=,40,2,1
+Assembly hours,<=,50,1,2

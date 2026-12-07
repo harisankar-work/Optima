@@ -1,0 +1,94 @@
+import type {Model,Solution} from './models'
+import {modelSchema} from './models'
+import {backupSchema,projectSchema} from './storage'
+import type {Project} from './storage'
+
+type Value=string|number
+type Sheet=Value[][]
+const maxBytes=2*1024*1024
+const formulaPrefix=(s:string)=>/^'*[\s\uFEFF]*[=+\-@]/.test(s)||/^'*[\r\n\t]/.test(s)
+const spreadsheetText=(s:Value):Value=>typeof s==='string'&&formulaPrefix(s)?"'"+s:s
+const unescapeField=(s:Value)=>typeof s==='string'&&s.startsWith("'")&&formulaPrefix(s.slice(1))?s.slice(1):s
+export function encode(m:Model):Sheet{
+ const meta=['Optima',1,m.kind,m.name,m.unit,m.kind==='transport'?'min':m.sense]
+ if(m.kind==='lp')return [meta,['Variables',...m.variables],['Objective',...m.objective],...(m.domains?[['Variable domains',...m.domains]]:[]),...m.rows.map(r=>[r.label,r.op,r.b,...r.a])]
+ if(m.kind==='transport')return [meta,['Destinations',...m.destinations],['Demand',...m.demand],...m.sources.map((s,i)=>[s,m.supply[i],...m.costs[i].map(v=>v??'X')])]
+ return [meta,['Tasks',...m.tasks],...m.agents.map((a,i)=>[a,...m.costs[i].map(v=>v??'X')])]
+}
+export function decode(sheet:Sheet,escaped=true):Model{
+ const field=escaped?unescapeField:(value:Value)=>value
+ const [meta,head,...body]=sheet
+ if(!meta||!head||meta[0]!=='Optima'||String(meta[1])!=='1')throw Error('Use an Optima spreadsheet template with the original header.')
+ const numeric=(s:Value|undefined)=>s===undefined||String(s).trim()===''?NaN:Number(s)
+ const name=String(field(meta[3]??'')),unit=String(field(meta[4]??''))
+ const kind=meta[2],sense=meta[5]
+ const names=head.slice(1).map(s=>String(field(s)))
+ const cost=(v:Value)=>String(v).trim().toUpperCase()==='X'?null:numeric(v)
+ let model:unknown
+ if(kind==='lp'){
+  const [objective,...entries]=body
+  const hasDomains=entries[0]?.[0]==='Variable domains'&&entries[0].slice(1).every(d=>['continuous','integer','binary'].includes(String(d)))
+  const rows=hasDomains?entries.slice(1):entries
+  const domains=hasDomains?entries[0].slice(1):undefined
+  model={kind,domains,name,unit,sense,variables:names,objective:objective?.slice(1).map(numeric),rows:rows.map(r=>({label:String(field(r[0])),op:r[1],b:numeric(r[2]),a:r.slice(3).map(numeric)}))}
+ }else if(kind==='transport'){
+  const [demand,...rows]=body
+  model={kind,name,unit,destinations:names,demand:demand?.slice(1).map(numeric),sources:rows.map(r=>String(field(r[0]))),supply:rows.map(r=>numeric(r[1])),costs:rows.map(r=>r.slice(2).map(cost))}
+ }else if(kind==='assignment')model={kind,name,unit,sense,tasks:names,agents:body.map(r=>String(field(r[0]))),costs:body.map(r=>r.slice(1).map(cost))}
+ else throw Error('This spreadsheet uses an unsupported solver type.')
+ const parsed=modelSchema.safeParse(model)
+ if(!parsed.success)throw Error('Invalid spreadsheet. '+parsed.error.issues[0].message)
+ return parsed.data
+}
+export async function importFile(file:File):Promise<{model:Model;project?:Project}|{backup:Project[]}>{
+ if(file.size>maxBytes)throw Error('Choose a file under 2 MiB.')
+ const extension=file.name.split('.').pop()?.toLowerCase()
+ if(extension==='json'){
+  const value:unknown=JSON.parse(await file.text())
+  const backup=backupSchema.safeParse(value)
+  if(backup.success)return {backup:backup.data.projects}
+  const p=projectSchema.safeParse(value)
+  if(p.success)return {model:p.data.model,project:p.data}
+  const model=modelSchema.safeParse(value)
+  if(model.success)return {model:model.data}
+  throw Error('This JSON does not contain a valid Optima project.')
+ }
+ if(extension==='csv'){
+  const {default:Papa}=await import('papaparse')
+  const parsed=Papa.parse<string[]>(await file.text(),{delimiter:',',skipEmptyLines:'greedy'})
+  if(parsed.errors.length||parsed.data.length>44||parsed.data.some(r=>r.length>43))throw Error('Invalid or oversized CSV table.')
+  return {model:decode(parsed.data)}
+ }
+ if(extension==='xlsx'){
+  const {readWorkbook}=await import('./workbook')
+  return {model:decode(readWorkbook(await file.arrayBuffer()),false)}
+ }
+ throw Error('Choose a CSV, XLSX, or JSON file.')
+}
+
+export function download(data:Blob,name:string){
+ const url=URL.createObjectURL(data)
+ const a=document.createElement('a')
+ a.href=url;a.download=name;a.click()
+ setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+export async function exportFile(p:Project,format:'json'|'csv'|'xlsx',r?:Solution){
+ const name=p.model.name.replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,80)||'optima'
+ if(format==='json'){download(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),name+'.json');return}
+ const rows=encode(p.model)
+ // XLSX uses typed strings. CSV needs formula-prefix escaping.
+ if(format==='csv'){
+  const {default:Papa}=await import('papaparse')
+  download(new Blob([Papa.unparse(rows.map(row=>row.map(spreadsheetText)))],{type:'text/csv;charset=utf-8'}),name+'.csv')
+  return
+ }
+ const {writeWorkbook}=await import('./workbook')
+ const sheets=[{name:'Model',rows}]
+ if(r){
+  const solution:Sheet=[['Status',r.status],['Objective',r.objective??''],...(r.values??[]).map((v,i)=>[p.model.kind==='lp'?p.model.variables[i]:String(i+1),v])]
+  if(r.matrix)solution.push(['Allocation',...(r.colNames??[])],...r.matrix.map((row,i)=>[r.rowNames?.[i]??String(i+1),...row]))
+  sheets.push({name:'Solution',rows:solution})
+ }
+ const bytes=writeWorkbook(sheets)
+ download(new Blob([bytes.buffer as ArrayBuffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name+'.xlsx')
+}
