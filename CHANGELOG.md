@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0-rc.1
+## 0.2.0
 
 - Added symmetric, asymmetric, and Euclidean travelling salesman models with exact search, independently checked subtour constraints, bounded heuristics, route traces, and six worked templates.
 

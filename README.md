@@ -13,7 +13,7 @@ Optima is an MIT-licensed operations research workspace for building, solving, a
 
 ## Supported models
 
-The v0.2 release candidate adds project scheduling, graph optimization, and single-vehicle tour planning.
+Version 0.2 adds project scheduling, graph optimization, and single-vehicle tour planning.
 
 | Model | Educational methods |
 | --- | --- |

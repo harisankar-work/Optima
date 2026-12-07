@@ -1,5 +1,7 @@
 # Release readiness
 
+See the [v0.2.0 release assessment](V0.2_RELEASE_CANDIDATE.md) for the expanded candidate and current preview gates.
+
 **Production verdict: READY WITH LIMITATIONS.** The existing Vercel integration deployed the release merge `25d3fa86515b7a34c960eeafb97dbe5bc25081d7` to [Optima production](https://optima-drab.vercel.app/). The verified [release deployment](https://vercel.com/harisankar-dev/optima/KccwGxDddAupsSoUy3q8bAew7o7P) served `assets/index-Cy_mpJvX.js`. The preceding production deployment `dpl_7NV5sKKCA5UrpJe2QQFgu1iQyXbC` served `assets/index-BEBWYR8t.js` and had the known mixed-scale defect.
 
 - The user confirmed the protected preview checklist for `ab59e9c6554c57393e7a905fb136c6781627d5f8`. GitHub Actions and Vercel checks passed on [PR #1](https://github.com/harisankar-work/Optima/pull/1). The release merge has the same Git tree as the preview candidate. [Main CI passed](https://github.com/harisankar-work/Optima/actions/runs/47763173718).
