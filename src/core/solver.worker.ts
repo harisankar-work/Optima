@@ -18,8 +18,9 @@ self.onmessage=async (e:MessageEvent<{model:Model; options:Options}>)=>{
    self.postMessage({stage:'verification'})
    return check(lp,solution,settings)
   })
-  if(model.kind!=='schedule')self.postMessage({stage:'verification'})
-  if(model.kind!=='schedule'&&['optimal','infeasible','unbounded'].includes(result.status)){
+  const generic=model.kind!=='schedule'&&model.kind!=='network'
+  if(generic)self.postMessage({stage:'verification'})
+  if(generic&&['optimal','infeasible','unbounded'].includes(result.status)){
    try{
     result.verification=await check(model,result,options)
    }catch(error){

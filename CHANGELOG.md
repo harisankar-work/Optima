@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added interactive network editing, seven worked templates, shortest paths, spanning trees and forests, maximum flow and cut analysis, and independently checked minimum-cost flow.
+
 - Added a local Project Management workspace for CPM, PERT and deadline-based project crashing, with independently checked results, activity traces, Gantt and precedence charts, and worked examples.
 
 ## Production stabilization (2026-12-07)

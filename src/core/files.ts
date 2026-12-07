@@ -10,6 +10,14 @@ const formulaPrefix=(s:string)=>/^'*[\s\uFEFF]*[=+\-@]/.test(s)||/^'*[\r\n\t]/.t
 const spreadsheetText=(s:Value):Value=>typeof s==='string'&&formulaPrefix(s)?"'"+s:s
 const unescapeField=(s:Value)=>typeof s==='string'&&s.startsWith("'")&&formulaPrefix(s.slice(1))?s.slice(1):s
 export function encode(m:Model):Sheet{
+ if(m.kind==='network')return [
+  ['Optima',1,m.kind,m.name,m.unit,m.directed?'directed':'undirected',m.source,m.target,m.flowUnit,m.costUnit],
+  ['Node ID','Node label','Net supply','X','Y','Edge ID','From','To','Weight','Capacity','Cost'],
+  ...Array.from({length:Math.max(m.nodes.length,m.edges.length)},(_,i)=>{
+   const node=m.nodes[i],edge=m.edges[i]
+   return [...(node?[node.id,node.label,node.balance,node.x,node.y]:['','','','','']),...(edge?[edge.id,edge.from,edge.to,edge.weight,edge.capacity,edge.cost]:['','','','','',''])]
+  })
+ ]
  if(m.kind==='schedule')return [
   ['Optima',1,m.kind,m.name,m.unit,m.costUnit,m.deadline??''],
   ['ID','Activity','Predecessors','Duration','Optimistic','Most likely','Pessimistic','Minimum duration','Crash cost per time unit'],
@@ -39,6 +47,12 @@ export function decode(sheet:Sheet,escaped=true):Model{
  }else if(kind==='transport'){
   const [demand,...rows]=body
   model={kind,name,unit,destinations:names,demand:demand?.slice(1).map(numeric),sources:rows.map(r=>String(field(r[0]))),supply:rows.map(r=>numeric(r[1])),costs:rows.map(r=>r.slice(2).map(cost))}
+ }else if(kind==='network'){
+  if(head.length!==11||head[0]!=='Node ID'||head[5]!=='Edge ID'||!['directed','undirected'].includes(String(meta[5]))||body.some(row=>row.length>11))
+   throw Error('Use the original eleven-column network table.')
+  model={kind,name,unit,directed:meta[5]==='directed',source:String(meta[6]??''),target:String(meta[7]??''),flowUnit:String(field(meta[8]??'')),costUnit:String(field(meta[9]??'')),
+   nodes:body.filter(row=>row.slice(0,5).some(value=>value!=='')).map(([id,label,balance,x,y])=>({id:String(id),label:String(field(label??'')),balance:numeric(balance),x:numeric(x),y:numeric(y)})),
+   edges:body.filter(row=>row.slice(5).some(value=>value!=='')).map(row=>({id:String(row[5]??''),from:String(row[6]??''),to:String(row[7]??''),weight:numeric(row[8]),capacity:numeric(row[9]),cost:numeric(row[10])}))}
  }else if(kind==='schedule'){
   if(head[0]!=='ID'||body.some(row=>row.length!==9))throw Error('Use the original nine-column activity table.')
   model={kind,name,unit,costUnit:String(field(meta[5]??'')),deadline:String(meta[6]??'').trim()===''?undefined:numeric(meta[6]),
@@ -109,6 +123,14 @@ export async function exportFile(p:Project,format:'json'|'csv'|'xlsx',r?:Solutio
  const sheets=[{name:'Model',rows}]
  if(r){
   const solution:Sheet=[['Status',r.status],['Objective',r.objective??''],...(r.values??[]).map((v,i)=>[p.model.kind==='lp'?p.model.variables[i]:String(i+1),v])]
+  if(r.network&&p.model.kind==='network'){
+   const {path,selectedEdges,flow,cut,distances}=r.network
+   if(path)solution.push(['Path',path.join(' → ')])
+   if(selectedEdges.length)solution.push(['Selected edges',...selectedEdges])
+   if(cut)solution.push(['Cut capacity',cut.capacity],['Source side',...cut.sourceSide])
+   if(flow)solution.push(['Edge','Flow','Capacity'],...p.model.edges.map((edge,i)=>[edge.id,flow[i],edge.capacity]))
+   if(distances)solution.push(['Node','Distance'],...p.model.nodes.map((node,i)=>[node.id,Number.isFinite(distances[i])?distances[i]:distances[i]===Infinity?'Unreachable':'Unbounded']))
+  }
   if(r.schedule){
    solution.push(['Project duration',r.schedule.duration],['Critical path',r.schedule.criticalPath.join(' → ')],
     ['ID','Activity','Duration','Early start','Early finish','Late start','Late finish','Total float','Free float','Critical','Reduction','Variance'],

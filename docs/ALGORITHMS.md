@@ -20,6 +20,16 @@ Balance with zero-cost dummy supply or demand. Greedy initializers select cells 
 
 The shortest augmenting path form of the Hungarian method adjusts dual potentials and adds one row to the matching per augmentation. A square model uses zero-cost dummy pairings where needed. Maximize by negating costs. Exclude prohibited entries from augmenting paths. Dual potentials and independent HiGHS verification certify the returned matching.
 
+## Project management
+
+CPM computes activity dates with a forward and backward pass over a topological order. PERT applies the three-point expected-time formula and a reference-path normal approximation for deadline risk. Crashing minimizes direct cost while enforcing the deadline on every complete path. See [project management](PROJECT_MANAGEMENT.md) for timing verification and model limits.
+
+## Network optimization
+
+Dijkstra settles the smallest tentative distance on nonnegative graphs. Bellman–Ford relaxes every relevant edge from the prior pass and uses an extra pass to identify negative-cycle influence. Floyd–Warshall allows one additional intermediate vertex per phase. Prim grows a forest across its lightest outgoing edge, and Kruskal joins components in weight order.
+
+Edmonds–Karp sends flow along a shortest residual path by edge count. Minimum-cost flow first satisfies each net supply with augmentations on an augmented graph. It then reduces cost along negative residual cycles while preserving balances. Exact capacity, conservation, cut and residual checks certify results, with a separate HiGHS LP for flows. See [network optimization](NETWORK_OPTIMIZATION.md) for bounds and the interpretation of partial results.
+
 ## Scope and limitations
 
 | Capability | Current support |
@@ -27,11 +37,13 @@ The shortest augmenting path form of the Hungarian method adjusts dual potential
 | Continuous LP | Nonnegative decisions, up to 40 variables and 40 rows, finite coefficients, 2D Graphical Method |
 | Integer programming | Continuous, integer, and binary nonnegative variables; branch trace and tree; conservative search limits |
 | Transportation and assignment | Up to 40 input rows and columns; balanced internally; prohibited routes supported |
+| Project management | Up to 40 finish-to-start activities. PERT path approximation and bounded continuous crashing |
+| Networks | Up to 24 nodes and 40 edges. Shortest paths, spanning forests, maximum and minimum-cost flows with finite capacities |
 | Sensitivity | LP RHS and coefficient ranges, shadow prices, reduced costs, independent scenario re-solves |
 | Exactness | Floating-point pivots with scaled rows and tolerances; symbolic Big M; fraction display approximations |
-| Practice | Reproducible first pivots with hints, feedback, exam view and local completion count |
+| Practice | Reproducible first pivots with hints, feedback, exam view and local completion count. Scheduling and network worked questions |
 | Files | Optima CSV, JSON and first-sheet XLSX formats, 2 MiB import size, printable report |
-| Visualization | 2D feasible region, optimal point, objective line, allocations and scenario magnitudes |
-| Planned | Network, scheduling, nonlinear, Markov, queues, games, decision analysis and inventory |
+| Visualization | 2D feasible region, optimal point, objective line, allocations, project schedules, network diagrams, residual networks and scenario magnitudes |
+| Planned | Travelling salesman, nonlinear optimization, Markov analysis, queues, games, decision analysis and operations management |
 
 Educational computation has configurable iteration and time limits. Very ill-conditioned or extreme-scale cases may disagree with the verifier. Such disagreements appear as unconfirmed or numerical errors and suppress business recommendations.

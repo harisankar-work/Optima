@@ -235,3 +235,24 @@ dialog::backdrop{background:#15102280}
 
 .schedule-practice{margin-top:1rem}
 .schedule-practice form{display:grid;gap:.6rem}
+
+/* Network optimization */
+.network-editor,.network-trace{display:grid;gap:.7rem}
+.network-editor .form-row{margin:0}
+.network-inputs input{min-width:6rem}
+.network-inputs select{min-width:9rem}
+.network-scroll{max-width:100%;border:1px solid var(--edge);border-radius:9px;background:var(--subtle-surface)}
+.network-canvas{display:block;width:100%;min-width:45rem;user-select:none}
+.network-link path{fill:none;stroke:var(--muted);stroke-width:2}
+.network-link text,.network-node text{dominant-baseline:middle;text-anchor:middle;fill:var(--ink);font-size:16px}
+.network-link text,.network-node-label{paint-order:stroke;stroke:var(--subtle-surface);stroke-width:4px;stroke-linejoin:round}
+.network-link.chosen path{stroke:var(--teal);stroke-width:4}
+.network-link.active path{stroke:var(--purple-text);stroke-width:5}
+.network-link.rejected path{stroke-dasharray:6 4}
+.network-node circle{fill:var(--surface);stroke:var(--muted);stroke-width:2}
+.network-node.active circle,.network-node:focus-visible circle{stroke:var(--purple-text);stroke-width:4}
+.network-node.visited circle{fill:var(--teal-light)}
+.network-node.interactive{cursor:pointer;touch-action:none}
+.network-node .network-node-label{font-size:14px}
+.network-report{grid-column:1/-1;min-width:0}
+.network-trace p{margin:.15rem 0}

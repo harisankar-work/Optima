@@ -1,9 +1,9 @@
 import {z} from 'zod'
-import {modelSchema} from './models'
+import {modelSchema,networkMethods} from './models'
 import type {Method,Model,Solution} from './models'
 
 export const scenarioVerificationVersion=1
-const solverMethod=z.enum(['cpm','pert','crash','branch-bound','simplex','two-phase','big-m','dual','graphical','northwest','least-cost','vogel','stepping-stone','hungarian'])
+const solverMethod=z.enum([...networkMethods,'cpm','pert','crash','branch-bound','simplex','two-phase','big-m','dual','graphical','northwest','least-cost','vogel','stepping-stone','hungarian'])
 export const scenarioSchema=z.object({name:z.string().min(1).max(80),model:modelSchema,method:solverMethod.optional(),objective:z.number().finite().optional(),values:z.array(z.number().finite()).max(40).optional(),binding:z.array(z.string()).max(80).optional(),resources:z.array(z.object({label:z.string(),used:z.number().finite(),limit:z.number().finite(),binding:z.boolean()})).max(80).optional(),status:z.string().max(30),verificationVersion:z.literal(scenarioVerificationVersion).optional()})
 const versionSchema=z.object({name:z.string().min(1).max(80),created:z.number().min(0).max(8.64e15),model:modelSchema,method:solverMethod})
 export const projectSchema=z.object({id:z.string().min(1).max(100),updated:z.number().min(0).max(8.64e15),revision:z.uuid().optional(),model:modelSchema,method:solverMethod,scenarios:z.array(scenarioSchema).max(30),history:z.array(versionSchema).max(20).default([])})
