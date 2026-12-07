@@ -1,5 +1,13 @@
 # Implementation progress
 
+## Phase 2 · Travelling Salesman and v0.2 RC
+
+- Continued on `phase-2/project-management` from `0aa926e`. The local release candidate is `0.2.0-rc.1`.
+- Integrated exact and heuristic tours with the shared worker, graph canvas, traces, files, local scenarios, offline assets and printable reports. Added six worked examples and learning and practice material.
+- [Tour guide](TRAVELLING_SALESMAN.md) covers the algorithms, exactness, bounds and limitations. The [release candidate audit](qa/V0.2_RELEASE_CANDIDATE.md) records the complete verification and remaining blockers.
+- The complete suite passed with 171 unit and integration tests and 50 Chrome tests. The build and production-to-candidate service-worker replay also passed.
+- The requested milestone ends at a local release candidate. Production remains on v0.1. The next roadmap milestone is Markov Analysis.
+
 ## Phase 2 · Network Optimization
 
 - Continued on `phase-2/project-management` from Milestone 1 commit `36f0cc1`.
@@ -7,7 +15,6 @@
 - Integrated the shared worker, traces, verification, project storage, scenarios, exchanges, printable reports and offline assets. Added seven templates and network learning and practice.
 - [Network guide](NETWORK_OPTIMIZATION.md) describes solver bounds, exact certificates, input semantics, and limitations. Firefox and screen-reader behavior remain unverified.
 - Final verification passed 147 unit and integration tests, 44 Chrome browser tests and the production build. The mixed-scale LP regression still verifies an objective of exactly 1.
-- The next milestone is Travelling Salesman. Production remains on the Phase 1 release.
 
 ## Phase 2 · Project Management
 

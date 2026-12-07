@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-rc.1
+
+- Added symmetric, asymmetric, and Euclidean travelling salesman models with exact search, independently checked subtour constraints, bounded heuristics, route traces, and six worked templates.
 
 - Added interactive network editing, seven worked templates, shortest paths, spanning trees and forests, maximum flow and cut analysis, and independently checked minimum-cost flow.
 

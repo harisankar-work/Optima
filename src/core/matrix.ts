@@ -22,7 +22,7 @@ export function balanced(m:Transport|Assignment){
  return {rows,cols,supply,demand,costs}
 }
 
-export function hungarian(m:Assignment,opts:Options):Solution{
+export function hungarian(m:Assignment,opts:Options,exactInteger=false):Solution{
  const start=performance.now()
  const data=balanced(m)
  const {rows,cols,costs}=data
@@ -70,7 +70,8 @@ export function hungarian(m:Assignment,opts:Options):Solution{
  const matrix=matching()
  const objective=sum(matrix.flatMap((r,i)=>r.map((x,j)=>x*(costs[i][j]??0))))
  const dual=sum(u.slice(1))+sum(v.slice(1))
- if(!close(sign*objective,dual)||costs.some((r,i)=>r.some((c,j)=>c!==null && u[i+1]+v[j+1]>sign*c+EPS*Math.max(1,Math.abs(c)))))return errorResult('numerical-error','The matching and its dual certificate disagree.',steps)
+ const dualMatches=exactInteger?sign*objective===dual:close(sign*objective,dual)
+ if(!dualMatches||costs.some((r,i)=>r.some((c,j)=>c!==null && u[i+1]+v[j+1]>sign*c+(exactInteger?0:EPS*Math.max(1,Math.abs(c))))))return errorResult('numerical-error','The matching and its dual certificate disagree.',steps)
  steps.push({title:'Verify the matching',detail:'Each row and column has one assignment. The signed assignment total equals the dual potential bound ('+Number(dual.toPrecision(8))+').'})
  return {status:'optimal',message:'An optimal assignment was found.',matrix,objective,steps,rowNames:rows,colNames:cols}
 }

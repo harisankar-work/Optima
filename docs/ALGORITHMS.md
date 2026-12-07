@@ -30,6 +30,10 @@ Dijkstra settles the smallest tentative distance on nonnegative graphs. Bellman�
 
 Edmonds–Karp sends flow along a shortest residual path by edge count. Minimum-cost flow first satisfies each net supply with augmentations on an augmented graph. It then reduces cost along negative residual cycles while preserving balances. Exact capacity, conservation, cut and residual checks certify results, with a separate HiGHS LP for flows. See [network optimization](NETWORK_OPTIMIZATION.md) for bounds and the interpretation of partial results.
 
+## Travelling Salesman
+
+Enumeration checks closed permutations. Held–Karp minimizes partial costs over visited subsets and final cities. Branch and bound uses exact assignment matchings and row and column reductions to bound completions. HiGHS provides an independent mixed-integer check using city order to exclude disjoint subtours. Nearest neighbour, multi-start, cheapest insertion and directed 2-opt construct feasible candidates. The solver independently validates each returned route and its sum. See [travelling salesman](TRAVELLING_SALESMAN.md) for rounding, work limits and gap reporting.
+
 ## Scope and limitations
 
 | Capability | Current support |
@@ -39,11 +43,12 @@ Edmonds–Karp sends flow along a shortest residual path by edge count. Minimum-
 | Transportation and assignment | Up to 40 input rows and columns; balanced internally; prohibited routes supported |
 | Project management | Up to 40 finish-to-start activities. PERT path approximation and bounded continuous crashing |
 | Networks | Up to 24 nodes and 40 edges. Shortest paths, spanning forests, maximum and minimum-cost flows with finite capacities |
+| Travelling Salesman | Symmetric, asymmetric and Euclidean tours with prohibited edges. Exact methods up to 9 or 14 cities and heuristics up to 30 |
 | Sensitivity | LP RHS and coefficient ranges, shadow prices, reduced costs, independent scenario re-solves |
 | Exactness | Floating-point pivots with scaled rows and tolerances; symbolic Big M; fraction display approximations |
 | Practice | Reproducible first pivots with hints, feedback, exam view and local completion count. Scheduling and network worked questions |
 | Files | Optima CSV, JSON and first-sheet XLSX formats, 2 MiB import size, printable report |
 | Visualization | 2D feasible region, optimal point, objective line, allocations, project schedules, network diagrams, residual networks and scenario magnitudes |
-| Planned | Travelling salesman, nonlinear optimization, Markov analysis, queues, games, decision analysis and operations management |
+| Planned | Nonlinear optimization, Markov analysis, queues, games, decision analysis and operations management |
 
 Educational computation has configurable iteration and time limits. Very ill-conditioned or extreme-scale cases may disagree with the verifier. Such disagreements appear as unconfirmed or numerical errors and suppress business recommendations.

@@ -7,6 +7,7 @@ export async function educate(input:Model,options:Options,checkLP?:(model:LP,res
  if(!Number.isInteger(options.limit)||options.limit<1||options.limit>500||!Number.isFinite(options.seconds)||options.seconds<=0||options.seconds>30)return errorResult('invalid','Enter 1–500 iterations and a time limit of up to 30 seconds.')
  const m=parsed.data
  if(!methods[m.kind].some(method=>method.value===options.method))return errorResult('invalid','Select a method for this model type.')
+ if(m.kind==='tsp')return (await import('./tsp')).solveTSP(m,options,checkLP)
  if(m.kind==='network')return (await import('./network')).solveNetwork(m,options,checkLP)
  if(m.kind==='schedule')return (await import('./schedule')).solveSchedule(m,options,checkLP)
  if(m.kind==='lp'){

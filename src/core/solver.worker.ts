@@ -18,7 +18,7 @@ self.onmessage=async (e:MessageEvent<{model:Model; options:Options}>)=>{
    self.postMessage({stage:'verification'})
    return check(lp,solution,settings)
   })
-  const generic=model.kind!=='schedule'&&model.kind!=='network'
+  const generic=model.kind!=='schedule'&&model.kind!=='network'&&model.kind!=='tsp'
   if(generic)self.postMessage({stage:'verification'})
   if(generic&&['optimal','infeasible','unbounded'].includes(result.status)){
    try{

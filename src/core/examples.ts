@@ -1,3 +1,4 @@
+import {tspSymmetric} from './tspExamples'
 import {networkExamples} from './networkExamples'
 import type {Activity,LP,Method,OptimizationModel,Schedule} from './models'
 export const product:LP={kind:'lp',name:'Manufacturing Product Mix',unit:'₹',sense:'max',variables:['Chairs','Tables'],objective:[40,30],rows:[{label:'Machine hours',a:[2,1],op:'<=',b:40},{label:'Assembly hours',a:[1,2],op:'<=',b:50}]}
@@ -13,7 +14,7 @@ export const launchSchedule:Schedule={
  kind:'schedule',name:'Product Launch Schedule',unit:'days',costUnit:'₹',deadline:8,
  activities:[task('A','Outline',[],3,2,100),task('B','Build',['A'],4,2,80),task('C','Prepare campaign',['A'],2,1,50),task('D','Launch',['B','C'],2,1,120)]
 }
-export const starter={lp:product,transport,assignment,schedule:launchSchedule,network:networkExamples[0].model}
+export const starter={lp:product,transport,assignment,schedule:launchSchedule,network:networkExamples[0].model,tsp:tspSymmetric}
 export const scheduleExamples:{model:Schedule;method:Method;description:string;assumption:string;expected:number}[]=[
  {model:launchSchedule,method:'cpm',description:'Coordinate a product launch and identify activities with scheduling flexibility.',assumption:'Activities start after their predecessors finish. Resources are available when needed.',expected:9},
  {model:{...launchSchedule,name:'Supplier Onboarding PERT',deadline:9,activities:launchSchedule.activities.map((a,i)=>({...a,label:['Scope work','Qualify supplier','Prepare contract','Activate supplier'][i]}))},method:'pert',description:'Estimate onboarding time from optimistic, likely and pessimistic durations.',assumption:'The deadline estimate uses a normal approximation for one critical path and assumes independent durations.',expected:9},

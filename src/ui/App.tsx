@@ -1,8 +1,9 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowDownToLine,ArrowRight,ArrowUpRight,BookOpen,Boxes,ChartNoAxesCombined,CalendarDays,ChevronDown,ChevronRight,Command,FileText,FolderOpen,GraduationCap,GitBranch,House,Info,LayoutGrid,Menu,Moon,Network as NetworkIcon,Plus,Search,Settings2,ShieldCheck,Sparkles,Sun,Target,Truck,Users,X} from 'lucide-react'
+import {ArrowDownToLine,ArrowRight,ArrowUpRight,BookOpen,Boxes,ChartNoAxesCombined,CalendarDays,ChevronDown,ChevronRight,Command,FileText,FolderOpen,GraduationCap,GitBranch,House,Info,LayoutGrid,Menu,Moon,Route,Network as NetworkIcon,Plus,Search,Settings2,ShieldCheck,Sparkles,Sun,Target,Truck,Users,X} from 'lucide-react'
 import type {LucideIcon} from 'lucide-react'
 import {brand} from '../brand'
 import {examples,newActivity,product,scheduleExamples,starter} from '../core/examples'
+import {emptyTSP,tspExamples} from '../core/tspExamples'
 import {emptyNetwork,networkExamples} from '../core/networkExamples'
 import type {Model} from '../core/models'
 import {methods,modelSchema} from '../core/models'
@@ -25,9 +26,10 @@ export const kinds:{kind:Model['kind'];title:string;description:string;icon:Luci
  {kind:'transport',title:'Transportation',description:'Find the lowest-cost way to move goods from multiple sources to destinations.',icon:Truck,color:'teal',tag:'Distribution'},
  {kind:'assignment',title:'Assignment',description:'Match people, jobs, or resources one-to-one with the Hungarian method.',icon:Users,color:'blue',tag:'Allocation'},
  {kind:'schedule',title:'Project Management',description:'Plan dependencies, estimate schedule risk, and find the least-cost way to meet a deadline.',icon:CalendarDays,color:'teal',tag:'Scheduling'},
- {kind:'network',title:'Network Optimization',description:'Find shortest routes, connect sites at minimum cost, and analyze network capacity.',icon:NetworkIcon,color:'blue',tag:'Networks'}
+ {kind:'network',title:'Network Optimization',description:'Find shortest routes, connect sites at minimum cost, and analyze network capacity.',icon:NetworkIcon,color:'blue',tag:'Networks'},
+ {kind:'tsp',title:'Travelling Salesman',description:'Find and compare closed tours through a set of cities.',icon:Route,color:'purple',tag:'Routing'}
 ]
-const templates=[...examples.map(e=>({...e,method:e.model.kind==='lp'&&!e.model.domains?'two-phase' as const:undefined})),...scheduleExamples,...networkExamples]
+const templates=[...examples.map(e=>({...e,method:e.model.kind==='lp'&&!e.model.domains?'two-phase' as const:undefined})),...scheduleExamples,...networkExamples,...tspExamples]
 const pages=new Set([...navigation.flat().map(n=>n.page),'workspace'])
 const getPage=():Page=>{const page=location.hash.slice(2) as Page;return pages.has(page)?page:'home'}
 const examplePoint=solveLP(product,{method:'simplex',limit:20,seconds:1}).values
@@ -78,6 +80,7 @@ export function App(){
  const startInteger=()=>start({...product,name:'Untitled Integer Program',unit:'',variables:['x₁','x₂'],domains:['integer','integer'],objective:[0,0],rows:[{label:'Constraint 1',a:[0,0],b:0,op:'<='}]},'branch-bound')
  const startBlank=(kind:Model['kind'])=>{
   const sample=starter[kind]
+  if(sample.kind==='tsp'){start(emptyTSP);return}
   if(sample.kind==='network'){start(emptyNetwork);return}
   if(sample.kind==='schedule'){start({kind:'schedule',name:'Untitled Schedule',unit:'days',costUnit:'',activities:[newActivity('A1')]});return}
   if(sample.kind==='lp'){start({...sample,name:'Untitled Linear Program',variables:['x₁','x₂'],unit:'',objective:[0,0],rows:[{label:'Constraint 1',a:[0,0],op:'<=',b:0}]});return}
@@ -148,7 +151,7 @@ export function App(){
     })}</div></>}
     {page==='projects'&&<><div className="welcome split"><div><h1>Saved projects</h1><p>Manage models and scenarios saved in this browser.</p></div><button className="button" onClick={()=>fileInput.current?.click()}><ArrowDownToLine size={16}/> Import file</button></div><section className="bottom-panel">{saved.length?recent(saved):<div className="empty-row"><span className="module-icon neutral"><FolderOpen size={20}/></span><div><b>No saved projects yet</b><p>Start with a solver or import an Optima project.</p></div></div>}</section></>}
     {page==='workspace'&&(active?<Workspace key={active.id} project={active} precision={precision} onChange={p=>{const checked=modelSchema.safeParse(p.model);if(!checked.success){setActive(p);return}const draft={...p,model:checked.data,revision:crypto.randomUUID(),updated:Math.max(Date.now(),p.updated+1)};setActive(draft);save(draft,p)}} onImport={()=>fileInput.current?.click()} onNotice={setNotice}/>:<section className="bottom-panel"><h1>Optimization workspace</h1><p>Open a saved project or choose a solver to create a model.</p><button className="button primary" onClick={()=>go('solvers')}>Browse solvers</button></section>)}
-    {page==='learn'&&<Learn onStart={()=>start(product)} onPractice={()=>go('practice')} onSchedule={()=>start(starter.schedule)} onNetwork={()=>start(starter.network)}/>}
+    {page==='learn'&&<Learn onStart={()=>start(product)} onPractice={()=>go('practice')} onSchedule={()=>start(starter.schedule)} onNetwork={()=>start(starter.network)} onTSP={()=>start(starter.tsp)}/>}
     {page==='practice'&&<Practice/>}
     {page==='docs'&&<><div className="welcome"><h1>Documentation</h1><p>Modeling conventions, solver limits, and data formats.</p></div><div className="reading"><section className="bottom-panel"><h2>Model conventions</h2><p>LP variables are nonnegative and continuous. Enter coefficients in consistent units. Use Two-Phase or Symbolic Big M when the model has equality or lower-bound constraints that need artificial variables.</p><p>Simplex uses Cj − Zj on the internal maximization objective and Bland’s selection rule. Rows are scaled before pivoting. Dual Simplex requires a dual-feasible slack basis.</p></section><section className="bottom-panel"><h2>Transportation and assignment</h2><p>Use X for an unavailable route or pairing. Rectangular models receive zero-cost dummy entries. Dummy supply represents unfilled demand and dummy destinations represent unused supply. Dummy assignments indicate unmatched tasks or people.</p></section><section className="bottom-panel"><h2>Files and verification</h2><p>Export a solver’s CSV or XLSX template and edit its cells while keeping the header. Use JSON to carry a project and scenarios between devices. HiGHS independently checks feasibility status and objective agreement.</p><p>Inputs support up to 40 rows and 40 columns. The educational algorithms use floating-point arithmetic. The fraction view approximates display values.</p></section></div></>}
     {page==='settings'&&<><div className="welcome"><h1>Settings</h1><p>Manage display preferences and local data.</p></div><div className="reading"><section className="bottom-panel settings-panel"><h2>Display</h2><label>Theme <select value={theme} onChange={e=>setTheme(e.target.value)}><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Decimal precision <select value={precision} onChange={e=>setPrecision(Number(e.target.value))}>{[2,3,4,5,6,8].map(n=><option key={n}>{n}</option>)}</select></label></section><section className="bottom-panel"><h2>Local data</h2><p>Your browser can clear local storage. Export projects for a durable backup.</p><div className="actions"><button className="button" onClick={()=>{try{download(createBackup(saved),'optima-project-backup.json')}catch(error){setNotice(error instanceof Error?error.message:'The backup could not be exported.')}}}>Back up projects</button><button className="button" onClick={()=>fileInput.current?.click()}>Restore backup</button><button className="button danger" onClick={async()=>{if(confirm('Delete all local projects?')){try{await clear();setActive(undefined);await refresh();setNotice('Local projects deleted.')}catch{setNotice('Local projects could not be deleted.')}}}}>Delete local projects</button></div></section></div></>}

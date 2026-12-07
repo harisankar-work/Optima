@@ -124,10 +124,10 @@ export function NetworkEditor({model,method,onChange}:{model:Network;method:Meth
  </div>
 }
 
-type GraphProps={model:Network;method:Method|undefined;frame?:NetworkFrame;flow?:number[];selected?:string;onSelect?:(id:string)=>void;onMove?:(id:string,x:number,y:number)=>void}
+type GraphProps={model:Network;ariaLabel?:string;method:Method|undefined;frame?:NetworkFrame;flow?:number[];selected?:string;onSelect?:(id:string)=>void;onMove?:(id:string,x:number,y:number)=>void}
 const graphPoint=(x:number,y:number)=>({x:40+coordinate(Number.isFinite(x)?x:500)*.92,y:42+coordinate(Number.isFinite(y)?y:500)*.416})
 
-export function NetworkCanvas({model,method,frame,flow,selected,onSelect,onMove}:GraphProps){
+export function NetworkCanvas({model,ariaLabel,method,frame,flow,selected,onSelect,onMove}:GraphProps){
  const [drag,setDrag]=useState<{id:string;x:number;y:number;originX:number;originY:number}>()
  const location=new Map(model.nodes.map(node=>[node.id,graphPoint(node.id===drag?.id?drag.x:node.x,node.id===drag?.id?drag.y:node.y)]))
  const lanes=new Map<string,string[]>()
@@ -161,7 +161,7 @@ export function NetworkCanvas({model,method,frame,flow,selected,onSelect,onMove}
    <text x={dist===0?from.x:(midpoint.x+(from.x+to.x)/2)/2} y={dist===0?from.y-radius-8:(midpoint.y+(from.y+to.y)/2)/2-7}>{edge.id} · {value}</text>
   </g>
  })
- return <div className="table-scroll network-scroll" tabIndex={0} role="region" aria-label="Network graph">
+ return <div className="table-scroll network-scroll" tabIndex={0} role="region" aria-label={ariaLabel??"Network graph"}>
   <svg className="network-canvas" viewBox="0 0 1000 500" aria-label={model.directed?'Directed network diagram':'Undirected network diagram'} role="group">
    <defs><marker id="network-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
    {edgePaths}
